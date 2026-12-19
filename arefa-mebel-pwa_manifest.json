@@ -1,0 +1,78 @@
+{
+  "name": "Arefa Mebel — Kayu Galam & Furniture",
+  "short_name": "Arefa Mebel",
+  "description": "Website toko mewah & aplikasi manajemen keuangan, stok, karyawan, dan kuitansi digital untuk usaha kayu galam dan furniture kayu.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": [
+    "window-controls-overlay",
+    "standalone",
+    "minimal-ui"
+  ],
+  "orientation": "any",
+  "background_color": "#f6f3f2",
+  "theme_color": "#1e293b",
+  "lang": "id",
+  "categories": [
+    "business",
+    "shopping",
+    "finance",
+    "productivity"
+  ],
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Katalog Produk",
+      "short_name": "Katalog",
+      "url": "./index.html#katalog",
+      "icons": [
+        {
+          "src": "./icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Validasi Kuitansi",
+      "short_name": "Validasi",
+      "url": "./index.html#validasi",
+      "icons": [
+        {
+          "src": "./icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Live Score Bola",
+      "short_name": "Live Score",
+      "url": "./index.html#livescore",
+      "icons": [
+        {
+          "src": "./icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    }
+  ]
+}

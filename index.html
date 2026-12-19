@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="win11-sakura">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Arefa Mebel — Kayu Galam, Brugak &amp; Furniture Kayu</title>
+  <meta name="description" content="Website toko &amp; sistem manajemen keuangan, stok, karyawan, dan kuitansi digital Arefa Mebel." />
+  <meta name="theme-color" content="#1e293b" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" href="./icons/favicon.png" />
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body>
+  <!-- Latar Mica & Dekorasi Bunga Abstrak Minimalis -->
+  <div class="ambient-bg" id="ambient-bg" aria-hidden="true">
+    <div class="floral-canvas" id="floral-canvas"></div>
+  </div>
+
+  <!-- Banner Full Online Guard -->
+  <div class="offline-banner" id="offline-banner" role="alert">
+    Koneksi internet terputus — Database cloud wajib online untuk transaksi &amp; sinkronisasi.
+  </div>
+
+  <!-- Shell Utama Aplikasi -->
+  <div class="app-shell">
+    <!-- Left Navigation Rail Desktop (Ala Windows 11) -->
+    <aside class="sidebar" id="sidebar">
+      <div class="brand-box">
+        <img class="brand-logo" id="brand-logo" src="./icons/icon-192.png" alt="Logo" onerror="this.style.visibility='hidden'" />
+        <div class="brand-meta">
+          <div class="brand-name" id="brand-name">Arefa Mebel</div>
+          <div class="brand-sub" id="brand-sub">Kayu Galam &amp; Furniture</div>
+        </div>
+      </div>
+
+      <nav class="nav-scroll" id="nav-scroll" aria-label="Menu Utama"></nav>
+
+      <div class="sidebar-footer">
+        <div class="db-pill" id="sidebar-db-pill">
+          <span class="db-dot"></span>
+          <span>Online</span>
+        </div>
+        <div style="margin-top:8px;" id="sidebar-credit">by : ahmad fd</div>
+      </div>
+    </aside>
+
+    <!-- Kolom Konten Utama -->
+    <div class="main-col">
+      <header class="topbar">
+        <div class="topbar-brand-mobile">
+          <img id="topbar-logo-m" src="./icons/icon-192.png" alt="Logo" onerror="this.style.visibility='hidden'" />
+          <strong id="topbar-name-m" style="font-size:14.5px;white-space:nowrap;">Arefa Mebel</strong>
+        </div>
+        <div class="topbar-title-wrap">
+          <div class="topbar-title" id="topbar-title">Katalog Produk</div>
+          <div class="topbar-sub" id="topbar-sub">Kayu Galam, Brugak &amp; Furniture Kayu</div>
+        </div>
+        <div class="topbar-spacer"></div>
+        <div class="topbar-actions" id="topbar-actions"></div>
+      </header>
+
+      <main class="page-content" id="page-content">
+        <div class="card empty-state">Memuat sistem Arefa Mebel...</div>
+      </main>
+    </div>
+
+    <!-- Bottom Floating Navigation Bar (Mobile) -->
+    <nav class="bottom-nav" id="bottom-nav" aria-label="Navigasi Mobile"></nav>
+  </div>
+
+  <!-- Modal Global -->
+  <div class="modal-backdrop" id="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal" id="modal-dialog"></div>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toast-container" aria-live="polite"></div>
+
+  <!-- Root Khusus Cetak PDF / Thermal -->
+  <div id="print-root"></div>
+
+  <!-- Input Hidden Restore Backup -->
+  <input type="file" id="file-restore-input" accept="application/json,.json" hidden />
+
+  <!-- Konfigurasi & Modul Inti -->
+  <script src="./config.js"></script>
+  <script src="./js/icons-art.js"></script>
+  <script src="./js/qr-barcode.js"></script>
+  <script src="./js/utils.js"></script>
+  <script src="./js/db.js"></script>
+  <script src="./js/ai-sports.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>
