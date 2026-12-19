@@ -1,12 +1,5 @@
 /**
- * =====================================================================
- *  APP CONTROLLER — AREFA MEBEL PWA v2.0
- *  Single-file controller: Setup Awal (GDrive/Firebase/Demo), Auth 4 Role,
- *  Katalog & Keranjang IndexedDB, COD Maps/Haversine/Ongkir, Transfer,
- *  QRIS, Kuitansi PNG TTD Akunting + QR/Barcode, Validasi Kamera,
- *  Live Score Asia/Eropa, Dashboard AI, Inventori, Akunting, Operator,
- *  Staf/Supir, 10 Tema Win11 Floral, Backup/Restore & Reset Data.
- * =====================================================================
+ * APP CONTROLLER — AREFA MEBEL v2.0
  */
 
 (function () {
@@ -44,7 +37,7 @@
   const rp = Utils.fmtRp;
   const ic = (k) => (window.UI_ICONS && window.UI_ICONS[k]) || "";
 
-  /* ---------------- THEME & AMBIENT FLORAL ---------------- */
+  /* ---------------- THEME ---------------- */
   function applyTheme(themeId) {
     const valid = (window.THEME_LIST || []).some((t) => t.id === themeId);
     const t = valid ? themeId : "win11-sakura";
@@ -75,16 +68,22 @@
     const online = DB.isOnline();
     const pill = $("#sidebar-db-pill");
     if (!pill) return;
-    let label = "Demo Lokal", dot = "demo";
-    if (!online && conn.mode !== "demo") { label = "Offline"; dot = "offline"; }
-    else if (conn.mode === "gdrive") { label = "Google Drive"; dot = ""; }
-    else if (conn.mode === "firebase") { label = "Firebase"; dot = ""; }
+    const isAdmin = STATE.user && String(STATE.user.role).toUpperCase() === "ADMIN";
+    let label = "Online", dot = "";
+    if (!online && conn.mode !== "demo") {
+      label = "Offline";
+      dot = "offline";
+    } else if (isAdmin) {
+      if (conn.mode === "gdrive") { label = "Google Drive"; dot = ""; }
+      else if (conn.mode === "firebase") { label = "Firebase"; dot = ""; }
+      else { label = "Lokal"; dot = "demo"; }
+    }
     pill.innerHTML = `<span class="db-dot ${dot}"></span><span>${esc(label)}</span>`;
     const ob = $("#offline-banner");
     if (ob) ob.classList.toggle("show", !online && conn.mode !== "demo");
   }
 
-  /* ---------------- MODAL HELPERS ---------------- */
+  /* ---------------- MODAL ---------------- */
   function openModal(title, bodyHtml, footHtml = "", sizeClass = "") {
     const bd = $("#modal-backdrop");
     const dlg = $("#modal-dialog");
@@ -106,28 +105,28 @@
     $("#modal-backdrop").classList.remove("open");
   }
 
-  /* ---------------- NAVIGATION & ROLE ACCESS ---------------- */
+  /* ---------------- NAVIGASI & HAK AKSES ---------------- */
   function getNavItems() {
     const role = STATE.user ? String(STATE.user.role).toUpperCase() : "GUEST";
     const items = [
-      { id: "katalog", label: "Katalog Toko", icon: "store", group: "PUBLIK" },
-      { id: "validasi", label: "Validasi Kuitansi", icon: "qr", group: "PUBLIK" },
-      { id: "livescore", label: "Live Score Bola", icon: "trophy", group: "PUBLIK" }
+      { id: "katalog", label: "Katalog", icon: "store", group: "TOKO" },
+      { id: "validasi", label: "Validasi Kuitansi", icon: "qr", group: "TOKO" },
+      { id: "livescore", label: "Live Score", icon: "trophy", group: "TOKO" }
     ];
     if (role === "ADMIN" || role === "AKUNTING") {
-      items.push({ id: "dashboard", label: "Dashboard AI", icon: "dashboard", group: "MANAJEMEN" });
-      items.push({ id: "transaksi", label: "Transaksi & Kuitansi", icon: "receipt", group: "MANAJEMEN" });
+      items.push({ id: "dashboard", label: "Dashboard", icon: "dashboard", group: "MANAJEMEN" });
+      items.push({ id: "transaksi", label: "Transaksi", icon: "receipt", group: "MANAJEMEN" });
       items.push({ id: "inventori", label: "Stok & Produk", icon: "box", group: "MANAJEMEN" });
-      items.push({ id: "keuangan", label: "Keuangan & Gaji", icon: "wallet", group: "MANAJEMEN" });
+      items.push({ id: "keuangan", label: "Keuangan", icon: "wallet", group: "MANAJEMEN" });
     }
     if (role === "ADMIN" || role === "OPERATOR") {
       items.push({ id: "operator", label: "Pegawai & Akun", icon: "users", group: "OPERASIONAL" });
     }
     if (role === "ADMIN" || role === "STAF") {
-      items.push({ id: "staf", label: "Tugas & Gaji Staf", icon: "truck", group: "OPERASIONAL" });
+      items.push({ id: "staf", label: "Tugas & Gaji", icon: "truck", group: "OPERASIONAL" });
     }
     if (role === "ADMIN") {
-      items.push({ id: "pengaturan", label: "Pengaturan Sistem", icon: "settings", group: "SISTEM" });
+      items.push({ id: "pengaturan", label: "Pengaturan", icon: "settings", group: "SISTEM" });
     }
     return items;
   }
@@ -149,25 +148,22 @@
       b.onclick = () => { Utils.tactile(); navigate(b.dataset.tab); };
     });
 
-    // Topbar actions (Cart + Theme Quick + Sync + Login/Logout)
     const cartCount = STATE.cart.reduce((s, i) => s + Number(i.qty || 0), 0);
     const ta = $("#topbar-actions");
     ta.innerHTML = `
-      <button class="btn btn-sm btn-icon btn-ghost" id="btn-quick-sync" title="Sinkronisasi Online">${ic("refresh")}</button>
-      <button class="btn btn-sm btn-icon btn-ghost" id="btn-quick-theme" title="Ganti Tema">${ic("palette")}</button>
-      <button class="btn btn-sm" id="btn-open-cart">${ic("cart")}<span>${cartCount}</span></button>
+      <button class="btn btn-sm btn-icon btn-ghost" id="btn-quick-sync" title="Perbarui Data">${ic("refresh")}</button>
+      <button class="btn btn-sm btn-icon btn-ghost" id="btn-quick-theme" title="Tema">${ic("palette")}</button>
+      <button class="btn btn-sm" id="btn-open-cart" title="Keranjang">${ic("cart")}<span>${cartCount}</span></button>
       ${STATE.user
-        ? `<button class="btn btn-sm btn-primary" id="btn-auth-action" title="Logout">${ic("logout")}<span class="hide-xs">${esc(STATE.user.username)}</span></button>`
-        : `<button class="btn btn-sm btn-primary" id="btn-auth-action">${ic("login")}<span>Login</span></button>`}
+        ? `<button class="btn btn-sm btn-primary" id="btn-auth-action" title="Keluar">${ic("logout")}<span>Keluar</span></button>`
+        : `<button class="btn btn-sm btn-primary" id="btn-auth-action">${ic("login")}<span>Masuk</span></button>`}
     `;
     $("#btn-quick-sync").onclick = () => refreshAll(true);
     $("#btn-quick-theme").onclick = openQuickThemeModal;
     $("#btn-open-cart").onclick = openCartModal;
     $("#btn-auth-action").onclick = () => (STATE.user ? logout() : openLoginModal());
 
-    // Mobile Bottom Nav (max 5 slot agar rapi di layar HP)
-    const mobileTabs = [];
-    mobileTabs.push({ id: "katalog", label: "Katalog", icon: "store" });
+    const mobileTabs = [{ id: "katalog", label: "Katalog", icon: "store" }];
     if (STATE.user && (STATE.user.role === "ADMIN" || STATE.user.role === "AKUNTING")) {
       mobileTabs.push({ id: "dashboard", label: "Admin", icon: "dashboard" });
       mobileTabs.push({ id: "keuangan", label: "Keuangan", icon: "wallet" });
@@ -178,7 +174,7 @@
     } else {
       mobileTabs.push({ id: "validasi", label: "Validasi", icon: "qr" });
     }
-    mobileTabs.push({ id: "livescore", label: "Bola", icon: "trophy" });
+    mobileTabs.push({ id: "livescore", label: "Skor", icon: "trophy" });
     mobileTabs.push({ id: "_menu", label: "Menu", icon: "settings" });
 
     $("#bottom-nav").innerHTML = mobileTabs.map((t) => `
@@ -197,7 +193,8 @@
 
   function openMobileMenuModal() {
     const items = getNavItems();
-    openModal("Semua Menu", `
+    const isAdmin = STATE.user && String(STATE.user.role).toUpperCase() === "ADMIN";
+    openModal("Menu", `
       <div style="display:grid;gap:8px;">
         ${items.map((it) => `
           <button class="btn ${STATE.tab === it.id ? "btn-primary" : ""}" style="justify-content:flex-start;" data-mtab="${it.id}">
@@ -205,16 +202,16 @@
           </button>
         `).join("")}
         <hr style="border:none;border-top:1px solid var(--border);margin:6px 0;" />
-        <button class="btn" id="mm-cart" style="justify-content:flex-start;">${ic("cart")} Keranjang Belanja (${STATE.cart.reduce((s, i) => s + i.qty, 0)})</button>
-        <button class="btn" id="mm-db" style="justify-content:flex-start;">${ic("db")} Pengaturan Koneksi DB</button>
+        <button class="btn" id="mm-cart" style="justify-content:flex-start;">${ic("cart")} Keranjang (${STATE.cart.reduce((s, i) => s + i.qty, 0)})</button>
+        ${isAdmin ? `<button class="btn" id="mm-db" style="justify-content:flex-start;">${ic("db")} Koneksi Database</button>` : ""}
         <button class="btn ${STATE.user ? "btn-danger" : "btn-primary"}" id="mm-auth" style="justify-content:flex-start;">
-          ${STATE.user ? ic("logout") + " Logout (" + esc(STATE.user.nama) + ")" : ic("login") + " Login Staff / Admin"}
+          ${STATE.user ? ic("logout") + " Keluar" : ic("login") + " Masuk"}
         </button>
       </div>
     `);
     document.querySelectorAll("[data-mtab]").forEach((b) => b.onclick = () => { closeModal(); navigate(b.dataset.mtab); });
     $("#mm-cart").onclick = () => { closeModal(); openCartModal(); };
-    $("#mm-db").onclick = () => { closeModal(); openSetupWizard(false); };
+    if ($("#mm-db")) $("#mm-db").onclick = () => { closeModal(); openSetupWizard(); };
     $("#mm-auth").onclick = () => { closeModal(); STATE.user ? logout() : openLoginModal(); };
   }
 
@@ -223,48 +220,50 @@
     if (!allowed.includes(tab)) tab = "katalog";
     STATE.tab = tab;
     if (window.location.hash !== "#" + tab) history.replaceState(null, "", "#" + tab);
-    const meta = getNavItems().find((x) => x.id === tab) || { label: "Katalog Toko" };
+    const meta = getNavItems().find((x) => x.id === tab) || { label: "Katalog" };
     if ($("#topbar-title")) $("#topbar-title").textContent = meta.label;
-    if ($("#topbar-sub")) $("#topbar-sub").textContent = STATE.settings.namaUsaha + " • " + (STATE.user ? `Login: ${STATE.user.nama} (${STATE.user.role})` : "Portal Pengunjung");
+    if ($("#topbar-sub")) {
+      $("#topbar-sub").textContent = STATE.user
+        ? `${STATE.settings.namaUsaha} • ${STATE.user.role}`
+        : (STATE.settings.namaUsaha || "Arefa Mebel");
+    }
     renderNav();
     renderCurrentTab();
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
-  /* ---------------- FIRST-RUN SETUP WIZARD (GDRIVE / FIREBASE / DEMO) ---------------- */
-  function openSetupWizard(forceFirst = false) {
+  /* ---------------- PENGATURAN DATABASE (KHUSUS ADMIN SETELAH LOGIN) ---------------- */
+  function openSetupWizard() {
+    if (!STATE.user || String(STATE.user.role).toUpperCase() !== "ADMIN") return;
     const conn = DB.getConn();
-    const curMode = conn.mode === "ask" ? "gdrive" : conn.mode;
+    const curMode = conn.mode === "ask" ? "firebase" : conn.mode;
     const fb = conn.firebase || {};
     openModal(
-      forceFirst ? "Selamat Datang — Pilih Database Awal" : "Pengaturan Koneksi Database",
+      "Koneksi Database",
       `
-      <div class="callout info" style="margin-bottom:14px;">
-        Pilih backend database cloud Anda. Pilihan ini bisa diubah kapan saja melalui menu <strong>Admin → Pengaturan Sistem</strong>.
-      </div>
       <div class="pay-option-grid">
-        <button type="button" class="pay-option ${curMode === "gdrive" ? "active" : ""}" data-dbmode="gdrive">
-          <strong>Google Drive (Code.gs)</strong>
-          <span>Gratis, full online JSON di Drive</span>
-        </button>
         <button type="button" class="pay-option ${curMode === "firebase" ? "active" : ""}" data-dbmode="firebase">
           <strong>Firebase Firestore</strong>
-          <span>Realtime cepat cloud Google</span>
+          <span>Cloud database realtime</span>
+        </button>
+        <button type="button" class="pay-option ${curMode === "gdrive" ? "active" : ""}" data-dbmode="gdrive">
+          <strong>Google Drive</strong>
+          <span>Apps Script JSON</span>
         </button>
       </div>
       <div style="margin-bottom:12px;">
         <button type="button" class="pay-option ${curMode === "demo" ? "active" : ""}" style="width:100%;" data-dbmode="demo">
-          <strong>Mode Uji Coba / Demo Lokal</strong>
-          <span>Coba seluruh fitur dulu tanpa setup API</span>
+          <strong>Penyimpanan Lokal</strong>
+          <span>Pengujian internal tanpa cloud</span>
         </button>
       </div>
       <div id="setup-gdrive-fields" style="display:${curMode === "gdrive" ? "block" : "none"};">
-        <div class="field"><label>URL Google Apps Script (/exec)</label><input class="input" id="sw-gas-url" value="${esc(conn.gasUrl || "")}" placeholder="https://script.google.com/macros/s/.../exec" /></div>
-        <div class="field"><label>ID Folder Google Drive (DB_USAHA_KAYU)</label><input class="input" id="sw-folder-id" value="${esc(conn.folderId || "")}" placeholder="1MwMqrLopwtvusWZb6CAfxyCMj38ayH-J" /></div>
+        <div class="field"><label>URL Web App Apps Script (/exec)</label><input class="input" id="sw-gas-url" value="${esc(conn.gasUrl || "")}" placeholder="https://script.google.com/macros/s/.../exec" /></div>
+        <div class="field"><label>ID Folder Google Drive</label><input class="input" id="sw-folder-id" value="${esc(conn.folderId || "")}" placeholder="Masukkan ID folder" /></div>
       </div>
       <div id="setup-firebase-fields" style="display:${curMode === "firebase" ? "block" : "none"};">
         <div class="grid-2">
-          <div class="field"><label>Firebase API Key</label><input class="input" id="sw-fb-key" value="${esc(fb.apiKey || "")}" /></div>
+          <div class="field"><label>API Key</label><input class="input" id="sw-fb-key" value="${esc(fb.apiKey || "")}" /></div>
           <div class="field"><label>Project ID</label><input class="input" id="sw-fb-proj" value="${esc(fb.projectId || "")}" /></div>
           <div class="field"><label>Auth Domain</label><input class="input" id="sw-fb-auth" value="${esc(fb.authDomain || "")}" /></div>
           <div class="field"><label>App ID</label><input class="input" id="sw-fb-app" value="${esc(fb.appId || "")}" /></div>
@@ -275,7 +274,7 @@
       `,
       `
         <button class="btn" id="sw-btn-test">${ic("shield")} Tes Koneksi</button>
-        <button class="btn btn-primary" id="sw-btn-save">${ic("check")} Simpan &amp; Muat Data</button>
+        <button class="btn btn-primary" id="sw-btn-save">${ic("check")} Simpan</button>
       `
     );
 
@@ -295,6 +294,8 @@
         apiKey: ($("#sw-fb-key")?.value || "").trim(),
         projectId: ($("#sw-fb-proj")?.value || "").trim(),
         authDomain: ($("#sw-fb-auth")?.value || "").trim(),
+        storageBucket: fb.storageBucket || (window.APP_CONFIG.FIREBASE && window.APP_CONFIG.FIREBASE.storageBucket) || "",
+        messagingSenderId: fb.messagingSenderId || (window.APP_CONFIG.FIREBASE && window.APP_CONFIG.FIREBASE.messagingSenderId) || "",
         appId: ($("#sw-fb-app")?.value || "").trim(),
         COLLECTION_ROOT: ($("#sw-fb-root")?.value || "arefa_mebel_db").trim()
       }
@@ -312,50 +313,49 @@
     };
 
     $("#sw-btn-save").onclick = async () => {
-      const c = collectConn();
-      DB.saveConn(c);
+      DB.saveConn(collectConn());
       closeModal();
       await refreshAll(true);
     };
   }
 
-  /* ---------------- AUTH (4 ROLE) ---------------- */
+  /* ---------------- AUTH ---------------- */
   function openLoginModal() {
     openModal(
-      "Login Sistem",
+      "Masuk",
       `
-      <div class="callout info" style="margin-bottom:12px;font-size:12px;">
-        <strong>Akun bawaan (segera ubah setelah login pertama):</strong><br/>
-        • Admin: <code>admin</code> / <code>admin123</code><br/>
-        • Akunting: <code>akunting</code> / <code>akunting123</code><br/>
-        • Operator: <code>operator</code> / <code>operator123</code><br/>
-        • Staf Supir: <code>supir</code> / <code>supir123</code> • Tukang: <code>tukang</code> / <code>tukang123</code>
-      </div>
-      <div class="field"><label>Username</label><input class="input" id="lg-user" placeholder="admin / akunting / operator / supir" autocomplete="username" /></div>
-      <div class="field"><label>Password</label><input class="input" id="lg-pass" type="password" placeholder="Masukkan password" autocomplete="current-password" /></div>
+      <div class="field"><label>Username</label><input class="input" id="lg-user" placeholder="Username" autocomplete="username" /></div>
+      <div class="field"><label>Password</label><input class="input" id="lg-pass" type="password" placeholder="Password" autocomplete="current-password" /></div>
       <div id="lg-err" style="color:var(--danger);font-size:12.5px;margin-top:4px;"></div>
       `,
       `
-        <button class="btn" id="lg-setup">${ic("db")} Setup DB</button>
+        <button class="btn" data-close-modal>Batal</button>
         <button class="btn btn-primary" id="lg-submit">${ic("login")} Masuk</button>
       `,
       "modal-sm"
     );
-    $("#lg-setup").onclick = () => { closeModal(); openSetupWizard(false); };
     const doLogin = async () => {
       const u = $("#lg-user").value.trim(), p = $("#lg-pass").value;
       const err = $("#lg-err");
       err.textContent = "";
+      if (!u || !p) {
+        err.textContent = "Username dan password wajib diisi.";
+        return;
+      }
+      const btn = $("#lg-submit");
+      btn.disabled = true;
       try {
         const user = await DB.login(u, p);
         STATE.user = user;
         localStorage.setItem(SESSION_KEY, JSON.stringify(user));
         closeModal();
-        Utils.toast(`Selamat datang, ${user.nama} (${user.role})`, "success");
+        updateDbPill();
+        Utils.toast("Login berhasil.", "success");
         const nextTab = user.role === "ADMIN" || user.role === "AKUNTING" ? "dashboard" : (user.role === "OPERATOR" ? "operator" : "staf");
         navigate(nextTab);
       } catch (e) {
         err.textContent = e.message;
+        btn.disabled = false;
       }
     };
     $("#lg-submit").onclick = doLogin;
@@ -365,14 +365,15 @@
   function logout() {
     STATE.user = null;
     localStorage.removeItem(SESSION_KEY);
-    Utils.toast("Anda telah keluar dari sistem.", "info");
+    updateDbPill();
+    Utils.toast("Anda telah keluar.", "info");
     navigate("katalog");
   }
 
-  /* ---------------- QUICK THEME PICKER ---------------- */
+  /* ---------------- THEME PICKER ---------------- */
   function openQuickThemeModal() {
     openModal(
-      "Pilih 10 Tema Minimalis Win11 Floral",
+      "Pilih Tema",
       `<div class="theme-grid">${(window.THEME_LIST || []).map((t) => `
         <button class="theme-card ${STATE.settings.theme === t.id ? "active" : ""}" data-pick-theme="${t.id}">
           <div class="theme-swatch" style="background:linear-gradient(135deg,${t.swatches[0]},${t.swatches[1]}33);">
@@ -392,12 +393,12 @@
         if (STATE.user && STATE.user.role === "ADMIN") {
           try { await DB.saveSettings({ theme: th }); } catch (_) {}
         }
-        Utils.toast("Tema diterapkan!", "success");
+        Utils.toast("Tema diterapkan.", "success");
       };
     });
   }
 
-  /* ---------------- DATA SYNC ---------------- */
+  /* ---------------- SYNC ---------------- */
   async function refreshAll(showToast = false) {
     if (STATE.syncing) return;
     STATE.syncing = true;
@@ -412,10 +413,10 @@
       updateBranding();
       renderNav();
       renderCurrentTab();
-      if (showToast) Utils.toast("Data berhasil disinkronkan dari database!", "success");
+      if (showToast) Utils.toast("Data berhasil diperbarui.", "success");
       if (STATE.bgChannel) STATE.bgChannel.postMessage({ type: "DATA_REFRESHED" });
     } catch (e) {
-      if (showToast) Utils.toast("Gagal sinkronisasi: " + e.message, "error", 5000);
+      if (showToast) Utils.toast("Gagal memperbarui data: " + e.message, "error", 5000);
       renderCurrentTab();
     } finally {
       STATE.syncing = false;
@@ -423,7 +424,7 @@
     }
   }
 
-  /* ---------------- RENDER ROUTER ---------------- */
+  /* ---------------- ROUTER ---------------- */
   function renderCurrentTab() {
     const el = $("#page-content");
     switch (STATE.tab) {
@@ -441,7 +442,7 @@
     }
   }
 
-  /* ===================== 1. KATALOG TOKO ===================== */
+  /* ===================== 1. KATALOG ===================== */
   function renderCatalog(el) {
     const cats = ["SEMUA", ...Array.from(new Set(STATE.products.map((p) => p.kategori || "Lainnya")))];
     const q = STATE.search.trim().toLowerCase();
@@ -454,12 +455,12 @@
     el.innerHTML = `
       <section class="hero-banner">
         <div>
-          <span class="hero-badge">${ic("spark")} ${esc(STATE.settings.namaUsaha)} • ${esc(STATE.settings.noIzin || "")}</span>
-          <h1 class="hero-title">Kayu Galam &amp; Furniture Kayu Elegan untuk Rumah &amp; Proyek Anda</h1>
-          <p class="hero-desc">${esc(STATE.settings.tagline || "")}. Pesan langsung via COD dengan hitung ongkir otomatis Google Maps, Transfer, Cash, maupun QRIS — lengkap kuitansi digital ber-barcode.</p>
+          <span class="hero-badge">${ic("spark")} ${esc(STATE.settings.namaUsaha)}</span>
+          <h1 class="hero-title">Kayu Galam &amp; Furniture Berkualitas</h1>
+          <p class="hero-desc">Pemesanan langsung dengan pilihan COD, Transfer Bank, Tunai, atau QRIS serta kuitansi digital terverifikasi.</p>
           <div class="hero-actions">
-            <button class="btn btn-primary" id="hero-cart">${ic("cart")} Lihat Keranjang (${STATE.cart.reduce((s, i) => s + i.qty, 0)})</button>
-            <button class="btn" id="hero-print-cat">${ic("print")} Cetak Katalog PDF</button>
+            <button class="btn btn-primary" id="hero-cart">${ic("cart")} Keranjang (${STATE.cart.reduce((s, i) => s + i.qty, 0)})</button>
+            <button class="btn" id="hero-print-cat">${ic("print")} Katalog PDF</button>
             <button class="btn" id="hero-maps">${ic("pin")} Lokasi Toko</button>
           </div>
         </div>
@@ -469,8 +470,8 @@
       </section>
 
       <div class="toolbar">
-        <div class="search-box">${ic("search")}<input class="input" id="cat-search" placeholder="Cari kayu galam, lemari, pintu, brugak..." value="${esc(STATE.search)}" /></div>
-        <button class="btn btn-sm" id="btn-catalog-print">${ic("print")} Brosur Katalog</button>
+        <div class="search-box">${ic("search")}<input class="input" id="cat-search" placeholder="Cari produk..." value="${esc(STATE.search)}" /></div>
+        <button class="btn btn-sm" id="btn-catalog-print">${ic("print")} Brosur PDF</button>
       </div>
 
       <div class="chips">
@@ -499,8 +500,8 @@
                 </div>
                 <div class="product-btns">
                   <button class="btn btn-primary btn-sm" data-add="${esc(p.id)}" ${stok <= 0 ? "disabled" : ""}>${ic("plus")} Keranjang</button>
-                  <button class="btn btn-sm btn-icon" data-share="${esc(p.id)}" title="Bagikan Katalog & Gambar">${ic("share")}</button>
-                  <button class="btn btn-sm btn-icon btn-detail-hide-sm" data-detail="${esc(p.id)}" title="Detail & Beli Langsung">${ic("search")}</button>
+                  <button class="btn btn-sm btn-icon" data-share="${esc(p.id)}" title="Bagikan">${ic("share")}</button>
+                  <button class="btn btn-sm btn-icon btn-detail-hide-sm" data-detail="${esc(p.id)}" title="Detail">${ic("search")}</button>
                 </div>
               </div>
             </article>
@@ -540,11 +541,11 @@
       </div>
       <div style="font-size:22px;font-weight:800;color:var(--accent);margin-bottom:6px;">${rp(p.hargaJual)} <small style="font-size:12px;color:var(--text-muted);">/ ${esc(p.satuan)}</small></div>
       <p style="font-size:13.5px;line-height:1.55;color:var(--text-muted);">${esc(p.deskripsi || "-")}</p>
-      <div class="callout" style="font-size:12.5px;"><strong>Dimensi / Spesifikasi:</strong> ${esc(p.dimensi || "-")} &nbsp;|&nbsp; <strong>SKU:</strong> ${esc(p.sku || p.id)}</div>
+      <div class="callout" style="font-size:12.5px;"><strong>Spesifikasi:</strong> ${esc(p.dimensi || "-")} &nbsp;|&nbsp; <strong>SKU:</strong> ${esc(p.sku || p.id)}</div>
     `, `
       <button class="btn" id="pd-share">${ic("share")} Bagikan</button>
       <button class="btn" id="pd-add" ${p.stok <= 0 ? "disabled" : ""}>${ic("plus")} Keranjang</button>
-      <button class="btn btn-primary" id="pd-buy" ${p.stok <= 0 ? "disabled" : ""}>Beli Langsung</button>
+      <button class="btn btn-primary" id="pd-buy" ${p.stok <= 0 ? "disabled" : ""}>Beli Sekarang</button>
     `);
     $("#pd-share").onclick = () => openShareProductModal(p.id);
     $("#pd-add").onclick = () => { addToCart(p.id, false); closeModal(); };
@@ -554,16 +555,16 @@
   async function openShareProductModal(id) {
     const p = STATE.products.find((x) => x.id === id);
     if (!p) return;
-    const shareText = `*${p.nama}*\nHarga: ${rp(p.hargaJual)} / ${p.satuan}\nStok: ${p.stok}\n${p.deskripsi || ""}\n\nPesan via ${STATE.settings.namaUsaha} — WA: ${STATE.settings.teleponWa}`;
-    openModal("Bagikan Produk & Poster Gambar", `
-      <div id="poster-preview" style="text-align:center;margin-bottom:12px;"><span class="badge badge-info">Menyiapkan poster gambar...</span></div>
+    const shareText = `*${p.nama}*\nHarga: ${rp(p.hargaJual)} / ${p.satuan}\nStok: ${p.stok}\n${p.deskripsi || ""}\n\n${STATE.settings.namaUsaha} — WA: ${STATE.settings.teleponWa}`;
+    openModal("Bagikan Produk", `
+      <div id="poster-preview" style="text-align:center;margin-bottom:12px;"><span class="badge badge-info">Menyiapkan gambar...</span></div>
       <textarea class="textarea" id="share-text-box">${esc(shareText)}</textarea>
     `, `
       <button class="btn" id="sh-copy">Salin Teks</button>
-      <button class="btn" id="sh-dl">${ic("download")} Unduh Poster</button>
+      <button class="btn" id="sh-dl">${ic("download")} Unduh</button>
       <button class="btn" id="sh-fb">Facebook</button>
       <button class="btn btn-success" id="sh-wa">${ic("wa")} WhatsApp</button>
-      <button class="btn btn-primary" id="sh-native">${ic("share")} Share Semua</button>
+      <button class="btn btn-primary" id="sh-native">${ic("share")} Bagikan</button>
     `);
 
     const canvas = await Utils.generateProductPosterCanvas(p, STATE.settings);
@@ -574,7 +575,7 @@
     const blob = await new Promise((r) => canvas.toBlob(r, "image/png"));
     const file = new File([blob], `${(p.sku || p.id)}.png`, { type: "image/png" });
 
-    $("#sh-copy").onclick = () => { navigator.clipboard?.writeText($("#share-text-box").value); Utils.toast("Deskripsi disalin!", "success"); };
+    $("#sh-copy").onclick = () => { navigator.clipboard?.writeText($("#share-text-box").value); Utils.toast("Teks disalin.", "success"); };
     $("#sh-dl").onclick = () => Utils.downloadBlob(blob, `${p.sku || p.id}-poster.png`);
     $("#sh-wa").onclick = () => window.open(`https://wa.me/?text=${encodeURIComponent($("#share-text-box").value)}`, "_blank", "noopener");
     $("#sh-fb").onclick = () => window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(location.href)}&quote=${encodeURIComponent($("#share-text-box").value)}`, "_blank", "noopener");
@@ -585,23 +586,23 @@
         await navigator.share({ title: p.nama, text: $("#share-text-box").value, url: location.href });
       } else {
         Utils.downloadBlob(blob, `${p.sku || p.id}-poster.png`);
-        Utils.toast("Browser ini belum mendukung Web Share file. Poster telah diunduh.", "info");
+        Utils.toast("Gambar diunduh.", "info");
       }
     };
   }
 
-  /* ===================== KERANJANG (INDEXEDDB) & CHECKOUT ===================== */
+  /* ===================== KERANJANG & CHECKOUT ===================== */
   async function addToCart(productId, openAfter = false) {
     const p = STATE.products.find((x) => x.id === productId);
     if (!p) return;
     if (Number(p.stok || 0) <= 0) return Utils.toast("Stok produk sedang habis.", "warn");
     const ex = STATE.cart.find((c) => c.productId === productId);
     const nextQty = ex ? ex.qty + 1 : 1;
-    if (nextQty > p.stok) return Utils.toast(`Maksimal stok tersedia: ${p.stok}`, "warn");
+    if (nextQty > p.stok) return Utils.toast(`Stok tersedia: ${p.stok}`, "warn");
     const item = { productId: p.id, nama: p.nama, satuan: p.satuan, hargaJual: Number(p.hargaJual), qty: nextQty };
     await IDB.putCartItem(item);
     STATE.cart = await IDB.getCart();
-    Utils.toast(`${p.nama} masuk keranjang IndexedDB`, "success");
+    Utils.toast(`${p.nama} ditambahkan ke keranjang.`, "success");
     renderNav();
     if (openAfter) openCartModal();
   }
@@ -609,7 +610,7 @@
   async function openCartModal() {
     STATE.cart = await IDB.getCart();
     if (STATE.cart.length === 0) {
-      return openModal("Keranjang Belanja (IndexedDB)", `<div class="empty-state">${ic("cart")}<p>Keranjang masih kosong. Yuk pilih kayu galam atau furniture pilihan Anda!</p></div>`, `<button class="btn btn-primary" data-close-modal>Belanja Sekarang</button>`);
+      return openModal("Keranjang Belanja", `<div class="empty-state">${ic("cart")}<p>Keranjang masih kosong.</p></div>`, `<button class="btn btn-primary" data-close-modal>Lihat Katalog</button>`);
     }
 
     let payMethod = "COD";
@@ -618,6 +619,9 @@
     const calcSub = () => STATE.cart.reduce((s, c) => s + Number(c.hargaJual) * Number(c.qty), 0);
 
     const draw = () => {
+      const prevNama = $("#co-nama")?.value || "";
+      const prevHp = $("#co-hp")?.value || "";
+      const prevAlamat = $("#co-alamat")?.value || "";
       const subtotal = calcSub();
       const ongkir = payMethod === "COD" ? Utils.calcOngkir(jarakKm, subtotal, STATE.settings) : 0;
       const total = subtotal + ongkir;
@@ -629,7 +633,7 @@
       openModal("Keranjang & Checkout", `
         <div class="table-wrap" style="margin-bottom:14px;">
           <table class="data-table" style="min-width:420px;">
-            <thead><tr><th>Barang</th><th>Qty</th><th>Subtotal</th><th></th></tr></thead>
+            <thead><tr><th>Produk</th><th>Qty</th><th>Subtotal</th><th></th></tr></thead>
             <tbody>
               ${STATE.cart.map((c) => `
                 <tr>
@@ -650,17 +654,17 @@
         </div>
 
         <div class="grid-2">
-          <div class="field"><label>Nama Pembeli *</label><input class="input" id="co-nama" placeholder="Nama lengkap" /></div>
-          <div class="field"><label>No. WhatsApp Pembeli *</label><input class="input" id="co-hp" placeholder="08xxxxxxxxxx" /></div>
+          <div class="field"><label>Nama Lengkap *</label><input class="input" id="co-nama" placeholder="Nama lengkap" value="${esc(prevNama)}" /></div>
+          <div class="field"><label>No. WhatsApp *</label><input class="input" id="co-hp" placeholder="08xxxxxxxxxx" value="${esc(prevHp)}" /></div>
         </div>
 
-        <label style="font-size:12px;font-weight:600;color:var(--text-muted);display:block;margin-bottom:6px;">Pilih Metode Pembayaran</label>
+        <label style="font-size:12px;font-weight:600;color:var(--text-muted);display:block;margin-bottom:6px;">Metode Pembayaran</label>
         <div class="pay-option-grid">
           ${[
-            ["COD", "COD (Bayar di Tempat)", "Hitung jarak & ongkir otomatis"],
-            ["CASH", "Cash / Ambil di Toko", "Konfirmasi kasir / staf"],
-            ["TRANSFER", "Transfer Bank", "Tampil rekening perusahaan"],
-            ["QRIS", "QRIS Perusahaan", "Scan barcode QRIS resmi"]
+            ["COD", "COD", "Bayar di tempat"],
+            ["CASH", "Tunai", "Ambil di toko"],
+            ["TRANSFER", "Transfer Bank", "Rekening resmi"],
+            ["QRIS", "QRIS", "Scan kode QR"]
           ].map(([k, t, d]) => `
             <button type="button" class="pay-option ${payMethod === k ? "active" : ""}" data-pm="${k}"><strong>${t}</strong><span>${d}</span></button>
           `).join("")}
@@ -668,35 +672,35 @@
 
         ${payMethod === "TRANSFER" ? `
           <div class="callout info" style="margin-bottom:12px;">
-            <strong>Rekening Resmi Perusahaan:</strong><br/>
+            <strong>Rekening Resmi:</strong><br/>
             ${esc(s.bankNama)} — <strong style="font-size:15px;">${esc(s.bankRekening)}</strong><br/>
             a.n. ${esc(s.bankAtasNama)}
-            <div style="margin-top:6px;"><button type="button" class="btn btn-sm" id="co-copy-rek">Salin No. Rekening</button></div>
+            <div style="margin-top:6px;"><button type="button" class="btn btn-sm" id="co-copy-rek">Salin Rekening</button></div>
           </div>` : ""}
 
         ${payMethod === "QRIS" ? `
           <div class="callout info" style="margin-bottom:12px;text-align:center;">
-            <strong>Scan QRIS Perusahaan (${rp(total)})</strong><br/>
+            <strong>QRIS — ${rp(total)}</strong><br/>
             ${s.qrisDataUrl
               ? `<img src="${esc(s.qrisDataUrl)}" style="max-width:200px;margin:8px auto;border-radius:10px;border:1px solid var(--border);" />`
-              : `<div style="margin:8px auto;">${QRBarcode.renderQRSVG(`QRIS:${s.namaUsaha}|${total}`, 150)}</div><small>Upload gambar QRIS asli di Admin → Pengaturan Usaha.</small>`}
+              : `<div style="margin:8px auto;">${QRBarcode.renderQRSVG(`QRIS:${s.namaUsaha}|${total}`, 150)}</div><small>Hubungi toko untuk konfirmasi pembayaran QRIS.</small>`}
           </div>` : ""}
 
         ${payMethod === "COD" ? `
-          <div class="field"><label>Alamat Lengkap Pengantaran *</label><textarea class="textarea" id="co-alamat" placeholder="Dusun, Desa, Kecamatan, patokan rumah..."></textarea></div>
+          <div class="field"><label>Alamat Pengiriman *</label><textarea class="textarea" id="co-alamat" placeholder="Alamat lengkap dan patokan lokasi">${esc(prevAlamat)}</textarea></div>
           <div class="field">
-            <label>Titik Lokasi Google Maps / Koordinat (Otomatis Hitung Jarak)</label>
+            <label>Titik Lokasi / Koordinat (Opsional)</label>
             <div style="display:flex;gap:6px;flex-wrap:wrap;">
-              <input class="input" id="co-maps-input" style="flex:1;min-width:180px;" placeholder="Tempel link Google Maps atau -8.64, 116.22" />
-              <button type="button" class="btn btn-sm" id="co-gps-btn">${ic("pin")} GPS Saya</button>
-              <button type="button" class="btn btn-sm" id="co-parse-btn">Hitung Jarak</button>
+              <input class="input" id="co-maps-input" style="flex:1;min-width:180px;" placeholder="Link Google Maps atau koordinat" />
+              <button type="button" class="btn btn-sm" id="co-gps-btn">${ic("pin")} GPS</button>
+              <button type="button" class="btn btn-sm" id="co-parse-btn">Hitung</button>
             </div>
             <div style="font-size:12px;color:var(--text-muted);margin-top:6px;">
-              Jarak dari toko: <strong>${jarakKm} km</strong> • Tarif: ${rp(s.ongkirDasar)} + ${rp(s.ongkirPerKm)}/km (Gratis jika belanja ≥ ${rp(s.gratisOngkirMinBelanja)})
+              Jarak: <strong>${jarakKm} km</strong> • Ongkir: ${rp(s.ongkirDasar)} + ${rp(s.ongkirPerKm)}/km${s.gratisOngkirMinBelanja > 0 ? ` (Gratis min. ${rp(s.gratisOngkirMinBelanja)})` : ""}
             </div>
             ${mapSrc ? `<div class="map-frame"><iframe src="${mapSrc}" loading="lazy"></iframe></div>` : ""}
           </div>` : `
-          <div class="field"><label>Alamat / Catatan (Opsional)</label><input class="input" id="co-alamat" placeholder="Catatan pesanan..." /></div>
+          <div class="field"><label>Catatan (Opsional)</label><input class="input" id="co-alamat" placeholder="Catatan pesanan" value="${esc(prevAlamat)}" /></div>
         `}
 
         <div class="callout" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
@@ -705,10 +709,9 @@
         </div>
       `, `
         <button class="btn" id="co-clear">Kosongkan</button>
-        <button class="btn btn-primary" id="co-submit">${ic("check")} Buat Pesanan &amp; Terbitkan Kuitansi</button>
+        <button class="btn btn-primary" id="co-submit">${ic("check")} Buat Pesanan</button>
       `, "modal-lg");
 
-      // Preserve values on re-render helpers
       document.querySelectorAll("[data-pm]").forEach((b) => b.onclick = () => { payMethod = b.dataset.pm; draw(); });
       document.querySelectorAll("[data-qinc]").forEach((b) => b.onclick = async () => { await addToCart(b.dataset.qinc, false); draw(); });
       document.querySelectorAll("[data-qdec]").forEach((b) => b.onclick = async () => {
@@ -726,22 +729,22 @@
         renderNav();
         STATE.cart.length ? draw() : closeModal();
       });
-      if ($("#co-copy-rek")) $("#co-copy-rek").onclick = () => { navigator.clipboard?.writeText(s.bankRekening); Utils.toast("No. rekening disalin!", "success"); };
+      if ($("#co-copy-rek")) $("#co-copy-rek").onclick = () => { navigator.clipboard?.writeText(s.bankRekening); Utils.toast("No. rekening disalin.", "success"); };
       if ($("#co-gps-btn")) $("#co-gps-btn").onclick = () => {
         if (!navigator.geolocation) return Utils.toast("GPS tidak tersedia.", "warn");
         navigator.geolocation.getCurrentPosition((pos) => {
           custLat = pos.coords.latitude; custLng = pos.coords.longitude;
           jarakKm = Utils.haversineKm(s.lat, s.lng, custLat, custLng);
-          Utils.toast(`Lokasi terdeteksi (${jarakKm} km dari toko)`, "success");
+          Utils.toast(`Jarak terdeteksi: ${jarakKm} km`, "success");
           draw();
-        }, () => Utils.toast("Izin lokasi ditolak. Tempel link Google Maps secara manual.", "warn"));
+        }, () => Utils.toast("Izin lokasi ditolak. Masukkan link Google Maps manual.", "warn"));
       };
       if ($("#co-parse-btn")) $("#co-parse-btn").onclick = () => {
         const parsed = Utils.parseCoords($("#co-maps-input").value);
-        if (!parsed) return Utils.toast("Format koordinat/link Google Maps tidak terbaca.", "warn");
+        if (!parsed) return Utils.toast("Format koordinat tidak valid.", "warn");
         custLat = parsed.lat; custLng = parsed.lng;
         jarakKm = Utils.haversineKm(s.lat, s.lng, custLat, custLng);
-        Utils.toast(`Jarak dihitung: ${jarakKm} km`, "success");
+        Utils.toast(`Jarak: ${jarakKm} km`, "success");
         draw();
       };
       $("#co-clear").onclick = async () => { await IDB.clearCart(); STATE.cart = []; renderNav(); closeModal(); };
@@ -750,10 +753,10 @@
         const hp = $("#co-hp").value.trim();
         const alamat = ($("#co-alamat")?.value || "-").trim();
         if (!nama || !hp) return Utils.toast("Nama dan No. WhatsApp wajib diisi.", "warn");
-        if (payMethod === "COD" && alamat.length < 5) return Utils.toast("Alamat pengantaran COD wajib diisi.", "warn");
+        if (payMethod === "COD" && alamat.length < 5) return Utils.toast("Alamat pengiriman COD wajib diisi.", "warn");
 
         const btn = $("#co-submit");
-        btn.disabled = true; btn.textContent = "Memproses pesanan...";
+        btn.disabled = true; btn.textContent = "Memproses...";
         try {
           const order = await DB.createOrder({
             customerNama: nama,
@@ -770,27 +773,27 @@
           STATE.cart = [];
           await refreshAll(false);
           closeModal();
-          Utils.toast(`Pesanan ${order.invoice} berhasil dibuat! Stok otomatis berkurang.`, "success");
+          Utils.toast(`Pesanan ${order.invoice} berhasil dibuat.`, "success");
           openReceiptModal(order);
         } catch (e) {
           Utils.toast(e.message, "error", 5000);
-          btn.disabled = false; btn.innerHTML = `${ic("check")} Buat Pesanan &amp; Terbitkan Kuitansi`;
+          btn.disabled = false; btn.innerHTML = `${ic("check")} Buat Pesanan`;
         }
       };
     };
     draw();
   }
 
-  /* ===================== KUITANSI DIGITAL PNG + WA + PRINT ===================== */
+  /* ===================== KUITANSI DIGITAL ===================== */
   async function openReceiptModal(order) {
-    openModal(`Kuitansi Digital — ${esc(order.invoice)}`, `
-      <div id="rcp-preview" style="text-align:center;"><span class="badge badge-info">Merender kuitansi PNG bertanda tangan &amp; QR Code...</span></div>
+    openModal(`Kuitansi — ${esc(order.invoice)}`, `
+      <div id="rcp-preview" style="text-align:center;"><span class="badge badge-info">Menyiapkan kuitansi...</span></div>
     `, `
-      <button class="btn" id="rcp-print-th">${ic("print")} Print Thermal</button>
-      <button class="btn" id="rcp-print-a4">${ic("print")} Print PDF A4</button>
+      <button class="btn" id="rcp-print-th">${ic("print")} Thermal</button>
+      <button class="btn" id="rcp-print-a4">${ic("print")} A4 PDF</button>
       <button class="btn" id="rcp-dl">${ic("download")} Unduh PNG</button>
-      <button class="btn btn-success" id="rcp-wa">${ic("wa")} Kirim ke WA</button>
-      <button class="btn btn-primary" id="rcp-share">${ic("share")} Share Gambar</button>
+      <button class="btn btn-success" id="rcp-wa">${ic("wa")} WhatsApp</button>
+      <button class="btn btn-primary" id="rcp-share">${ic("share")} Bagikan</button>
     `, "modal-lg");
 
     const canvas = await Utils.generateReceiptCanvas(order, STATE.settings);
@@ -806,19 +809,19 @@
       const txt = Utils.buildReceiptWaText(order, STATE.settings);
       const uploadedUrl = await DB.uploadFile(dataUrl, `${order.invoice}.png`);
       const res = await Utils.sendWhatsAppMessage(order.customerHp, txt, uploadedUrl.startsWith("http") ? uploadedUrl : "");
-      Utils.toast(res.mode === "wa_me" ? "Membuka WhatsApp dengan teks kuitansi..." : `Terkirim via ${res.mode}`, "success");
+      Utils.toast(res.mode === "wa_me" ? "Membuka WhatsApp..." : "Pesan terkirim.", "success");
     };
     $("#rcp-share").onclick = async () => {
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
         await navigator.share({ title: `Kuitansi ${order.invoice}`, text: Utils.buildReceiptWaText(order, STATE.settings), files: [file] });
       } else {
         Utils.downloadBlob(blob, `${order.invoice}.png`);
-        Utils.toast("Kuitansi PNG diunduh agar mudah dikirim ke WhatsApp.", "info");
+        Utils.toast("Kuitansi diunduh.", "info");
       }
     };
   }
 
-  /* ===================== 2. VALIDASI KUITANSI (QR/BARCODE + KAMERA) ===================== */
+  /* ===================== 2. VALIDASI KUITANSI ===================== */
   function renderValidator(el) {
     const params = new URLSearchParams(window.location.search);
     const prefill = params.get("cek") || "";
@@ -826,14 +829,14 @@
       <div class="card" style="max-width:680px;margin:0 auto;">
         <div class="card-header">
           <div>
-            <h2 class="card-title">${ic("shield")} Validasi Keaslian Kuitansi</h2>
-            <p class="card-subtitle">Masukkan nomor invoice atau scan barcode / QR pada kuitansi digital.</p>
+            <h2 class="card-title">${ic("shield")} Validasi Kuitansi</h2>
+            <p class="card-subtitle">Masukkan nomor invoice atau pindai QR / barcode.</p>
           </div>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
-          <input class="input" id="val-code" style="flex:1;min-width:200px;" placeholder="Contoh: INV-20261215-001" value="${esc(prefill)}" />
-          <button class="btn btn-primary" id="val-check">${ic("search")} Validasi</button>
-          <button class="btn" id="val-cam">${ic("qr")} Scan Kamera</button>
+          <input class="input" id="val-code" style="flex:1;min-width:200px;" placeholder="INV-..." value="${esc(prefill)}" />
+          <button class="btn btn-primary" id="val-check">${ic("search")} Cek</button>
+          <button class="btn" id="val-cam">${ic("qr")} Pindai</button>
         </div>
         <div id="scanner-slot"></div>
         <div id="val-result"></div>
@@ -842,8 +845,8 @@
     const runCheck = async () => {
       const code = $("#val-code").value.trim();
       const box = $("#val-result");
-      if (!code) return Utils.toast("Masukkan nomor invoice terlebih dahulu.", "warn");
-      box.innerHTML = `<div class="callout info">Memverifikasi ke database online...</div>`;
+      if (!code) return Utils.toast("Masukkan nomor invoice.", "warn");
+      box.innerHTML = `<div class="callout info">Memverifikasi...</div>`;
       try {
         const res = await DB.verifyReceipt(code);
         if (res.valid && res.order) {
@@ -876,12 +879,12 @@
   async function startScanner(onFound) {
     stopScanner();
     if (!("BarcodeDetector" in window)) {
-      return Utils.toast("Browser ini belum mendukung BarcodeDetector kamera otomatis. Gunakan input manual atau Google Lens.", "warn", 5000);
+      return Utils.toast("Browser ini belum mendukung pemindaian kamera. Silakan input nomor invoice manual.", "warn", 5000);
     }
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
       STATE.scannerStream = stream;
-      $("#scanner-slot").innerHTML = `<div class="scanner-box"><video id="sc-vid" autoplay playsinline></video></div><div style="text-align:center;"><button class="btn btn-sm" id="sc-stop">Hentikan Kamera</button></div>`;
+      $("#scanner-slot").innerHTML = `<div class="scanner-box"><video id="sc-vid" autoplay playsinline></video></div><div style="text-align:center;"><button class="btn btn-sm" id="sc-stop">Tutup Kamera</button></div>`;
       const vid = $("#sc-vid");
       vid.srcObject = stream;
       $("#sc-stop").onclick = stopScanner;
@@ -916,21 +919,19 @@
     if ($("#scanner-slot")) $("#scanner-slot").innerHTML = "";
   }
 
-  /* ===================== 3. LIVE SCORE ASIA & EROPA + POISSON ===================== */
+  /* ===================== 3. LIVE SCORE ===================== */
   async function renderLiveScore(el) {
-    el.innerHTML = `<div class="card empty-state">Memuat jadwal &amp; analisis pertandingan...</div>`;
+    el.innerHTML = `<div class="card empty-state">Memuat pertandingan...</div>`;
     STATE.sportsData = await SportsEngine.fetchMatches();
     const draw = () => {
       const list = STATE.sportsData.matches.filter((m) => STATE.sportsFilter === "SEMUA" || m.region === STATE.sportsFilter);
       el.innerHTML = `
         <div class="card-header">
           <div>
-            <h2 class="card-title">${ic("trophy")} Live Score Sepak Bola Asia &amp; Eropa</h2>
-            <p class="card-subtitle">Lengkap analisis probabilitas menang (%) berbasis model Poisson &amp; xG.</p>
+            <h2 class="card-title">${ic("trophy")} Live Score Asia &amp; Eropa</h2>
+            <p class="card-subtitle">Skor pertandingan dan estimasi probabilitas hasil.</p>
           </div>
-          <span class="badge ${STATE.sportsData.mode === "live" ? "badge-success" : "badge-warn"}">
-            ${STATE.sportsData.mode === "live" ? "Feed Live API" : "Mode Simulasi (Isi FOOTBALL_API_KEY di config.js untuk live)"}
-          </span>
+          ${STATE.sportsData.mode === "live" ? `<span class="badge badge-success">Live</span>` : ""}
         </div>
         <div class="chips">
           ${["SEMUA", "EROPA", "ASIA"].map((f) => `<button class="chip ${STATE.sportsFilter === f ? "active" : ""}" data-sf="${f}">${f}</button>`).join("")}
@@ -945,9 +946,9 @@
                   <span class="badge ${m.isLive ? "badge-danger" : "badge-info"}">${esc(m.status)}</span>
                 </div>
                 <div class="match-teams">
-                  <div><div class="team-name">${esc(m.home)}</div><small style="color:var(--text-soft);">Form: ${esc(m.formH)}</small></div>
+                  <div><div class="team-name">${esc(m.home)}</div><small style="color:var(--text-soft);">${esc(m.formH)}</small></div>
                   <div class="match-score">${m.hs} - ${m.as}</div>
-                  <div><div class="team-name">${esc(m.away)}</div><small style="color:var(--text-soft);">Form: ${esc(m.formA)}</small></div>
+                  <div><div class="team-name">${esc(m.away)}</div><small style="color:var(--text-soft);">${esc(m.formA)}</small></div>
                 </div>
                 <div class="prob-labels">
                   <span style="color:var(--success);">Menang ${pr.homePct}%</span>
@@ -960,7 +961,7 @@
                   <div class="prob-a" style="width:${pr.awayPct}%;"></div>
                 </div>
                 <div style="font-size:12px;color:var(--text-muted);">
-                  Prediksi Skor: <strong>${pr.predictedScore}</strong> • xG: ${pr.xgHome} vs ${pr.xgAway}<br/>
+                  Prediksi: <strong>${pr.predictedScore}</strong> • xG: ${pr.xgHome} – ${pr.xgAway}<br/>
                   ${esc(m.note)}
                 </div>
               </div>
@@ -973,7 +974,7 @@
     draw();
   }
 
-  /* ===================== 4. DASHBOARD ADMIN + PORTOFOLIO AI ===================== */
+  /* ===================== 4. DASHBOARD ===================== */
   function renderDashboard(el) {
     const validOrders = STATE.orders.filter((o) => o.statusKirim !== "DIBATALKAN");
     const totalStok = STATE.products.reduce((s, p) => s + Number(p.stok || 0), 0);
@@ -988,45 +989,45 @@
 
     el.innerHTML = `
       <div class="kpi-grid">
-        <div class="kpi-card"><div class="kpi-top"><span class="kpi-label">Total Stok Barang</span><span class="kpi-icon">${ic("box")}</span></div><div class="kpi-value">${Utils.fmtNum(totalStok)}</div><div class="kpi-foot">${STATE.products.length} jenis produk (${ai.lowStock.length} stok kritis)</div></div>
-        <div class="kpi-card"><div class="kpi-top"><span class="kpi-label">Total Penjualan</span><span class="kpi-icon">${ic("receipt")}</span></div><div class="kpi-value">${rp(totalJual)}</div><div class="kpi-foot">${validOrders.length} transaksi aktif</div></div>
-        <div class="kpi-card"><div class="kpi-top"><span class="kpi-label">Total Pembelian</span><span class="kpi-icon">${ic("truck")}</span></div><div class="kpi-value">${rp(totalBeli)}</div><div class="kpi-foot">Restock &amp; suplai bahan</div></div>
-        <div class="kpi-card"><div class="kpi-top"><span class="kpi-label">Kas Usaha Saat Ini</span><span class="kpi-icon">${ic("wallet")}</span></div><div class="kpi-value">${rp(kas)}</div><div class="kpi-foot">Modal ${rp(modal)} + Masuk − Keluar</div></div>
-        <div class="kpi-card"><div class="kpi-top"><span class="kpi-label">Laba / Rugi Operasional</span><span class="kpi-icon">${ic("money")}</span></div><div class="kpi-value" style="color:${laba >= 0 ? "var(--success)" : "var(--danger)"};">${rp(laba)}</div><div class="kpi-foot">${laba >= 0 ? "Surplus" : "Defisit"} arus kas</div></div>
+        <div class="kpi-card"><div class="kpi-top"><span class="kpi-label">Total Stok</span><span class="kpi-icon">${ic("box")}</span></div><div class="kpi-value">${Utils.fmtNum(totalStok)}</div><div class="kpi-foot">${STATE.products.length} produk (${ai.lowStock.length} kritis)</div></div>
+        <div class="kpi-card"><div class="kpi-top"><span class="kpi-label">Penjualan</span><span class="kpi-icon">${ic("receipt")}</span></div><div class="kpi-value">${rp(totalJual)}</div><div class="kpi-foot">${validOrders.length} transaksi</div></div>
+        <div class="kpi-card"><div class="kpi-top"><span class="kpi-label">Pembelian</span><span class="kpi-icon">${ic("truck")}</span></div><div class="kpi-value">${rp(totalBeli)}</div><div class="kpi-foot">Restock &amp; bahan</div></div>
+        <div class="kpi-card"><div class="kpi-top"><span class="kpi-label">Kas Usaha</span><span class="kpi-icon">${ic("wallet")}</span></div><div class="kpi-value">${rp(kas)}</div><div class="kpi-foot">Saldo aktif</div></div>
+        <div class="kpi-card"><div class="kpi-top"><span class="kpi-label">Laba / Rugi</span><span class="kpi-icon">${ic("money")}</span></div><div class="kpi-value" style="color:${laba >= 0 ? "var(--success)" : "var(--danger)"};">${rp(laba)}</div><div class="kpi-foot">${laba >= 0 ? "Surplus" : "Defisit"}</div></div>
       </div>
 
       <div class="grid-2" style="margin-bottom:16px;">
         <div class="card">
-          <div class="card-header"><h3 class="card-title">${ic("spark")} Portofolio Analisis AI</h3><button class="btn btn-sm btn-primary" id="btn-ask-gemini">${ic("spark")} Tanya Gemini AI</button></div>
+          <div class="card-header"><h3 class="card-title">${ic("spark")} Analisis Usaha</h3><button class="btn btn-sm btn-primary" id="btn-ask-gemini">${ic("spark")} Analisis AI</button></div>
           <div class="grid-2" style="margin-bottom:10px;">
             <div>
-              <strong style="font-size:12px;color:var(--success);">Paling Laku</strong>
+              <strong style="font-size:12px;color:var(--success);">Terlaris</strong>
               <ul style="padding-left:18px;font-size:12.5px;margin:6px 0;">
-                ${ai.topSellers.map((x) => `<li>${esc(x.p.nama)} (<strong>${x.qty}</strong> terjual)</li>`).join("")}
+                ${ai.topSellers.map((x) => `<li>${esc(x.p.nama)} (<strong>${x.qty}</strong>)</li>`).join("")}
               </ul>
             </div>
             <div>
-              <strong style="font-size:12px;color:var(--warn);">Kurang Diminati</strong>
+              <strong style="font-size:12px;color:var(--warn);">Perlu Promosi</strong>
               <ul style="padding-left:18px;font-size:12.5px;margin:6px 0;">
-                ${ai.slowMovers.map((x) => `<li>${esc(x.p.nama)} (<strong>${x.qty}</strong> terjual)</li>`).join("")}
+                ${ai.slowMovers.map((x) => `<li>${esc(x.p.nama)} (<strong>${x.qty}</strong>)</li>`).join("")}
               </ul>
             </div>
           </div>
           <div class="callout info" style="font-size:12.5px;">
-            <strong>Saran Ekspansi &amp; Optimasi:</strong>
+            <strong>Rekomendasi:</strong>
             <ul style="padding-left:18px;margin:6px 0 0;">
               ${ai.recommendations.map((r) => `<li>${esc(r.replace(/\*\*/g, ""))}</li>`).join("")}
             </ul>
           </div>
-          ${STATE.aiGeminiText ? `<div class="callout success" style="margin-top:10px;white-space:pre-line;font-size:12.5px;"><strong>Gemini AI Insight:</strong>\n${esc(STATE.aiGeminiText)}</div>` : ""}
+          ${STATE.aiGeminiText ? `<div class="callout success" style="margin-top:10px;white-space:pre-line;font-size:12.5px;">${esc(STATE.aiGeminiText)}</div>` : ""}
         </div>
 
         <div class="card">
-          <div class="card-header"><h3 class="card-title">Ringkasan Arus Kas (SVG)</h3></div>
+          <div class="card-header"><h3 class="card-title">Arus Kas</h3></div>
           ${renderCashBarSVG(modal, masuk, keluar)}
           <hr style="border:none;border-top:1px solid var(--border);margin:14px 0;" />
-          <h4 style="font-size:13px;margin:0 0 8px;">Peringatan Stok Kritis</h4>
-          ${ai.lowStock.length ? ai.lowStock.map((p) => `<div style="display:flex;justify-content:space-between;font-size:12.5px;padding:4px 0;"><span>${esc(p.nama)}</span><span class="badge badge-danger">Sisa ${p.stok}</span></div>`).join("") : `<div class="badge badge-success">Semua stok aman</div>`}
+          <h4 style="font-size:13px;margin:0 0 8px;">Stok Kritis</h4>
+          ${ai.lowStock.length ? ai.lowStock.map((p) => `<div style="display:flex;justify-content:space-between;font-size:12.5px;padding:4px 0;"><span>${esc(p.nama)}</span><span class="badge badge-danger">Sisa ${p.stok}</span></div>`).join("") : `<div class="badge badge-success">Stok aman</div>`}
         </div>
       </div>
 
@@ -1039,13 +1040,13 @@
     `;
     $("#dash-to-tx").onclick = () => navigate("transaksi");
     $("#btn-ask-gemini").onclick = async () => {
-      const b = $("#btn-ask-gemini"); b.disabled = true; b.textContent = "Menganalisis...";
+      const b = $("#btn-ask-gemini"); b.disabled = true; b.textContent = "Memproses...";
       try {
         STATE.aiGeminiText = await AIEngine.askGeminiInsight(STATE, ai);
         renderDashboard(el);
       } catch (e) {
         Utils.toast(e.message, "warn", 5000);
-        b.disabled = false; b.innerHTML = `${ic("spark")} Tanya Gemini AI`;
+        b.disabled = false; b.innerHTML = `${ic("spark")} Analisis AI`;
       }
     };
   }
@@ -1061,20 +1062,20 @@
     return `<svg viewBox="0 0 430 112" style="width:100%;height:auto;">${bar("Modal Awal", modal, "#3b82f6", 6)}${bar("Uang Masuk", masuk, "#0f766e", 42)}${bar("Uang Keluar", keluar, "#b91c1c", 78)}</svg>`;
   }
 
-  /* ===================== 5. TRANSAKSI & DATA NASABAH ===================== */
+  /* ===================== 5. TRANSAKSI ===================== */
   function renderTransactions(el) {
     const drivers = STATE.employees.filter((e) => /supir|driver|kurir/i.test(e.jabatan || "") || e.status === "AKTIF");
     el.innerHTML = `
       <div class="card">
         <div class="card-header">
-          <div><h2 class="card-title">${ic("receipt")} Transaksi &amp; Rekap Nasabah</h2><p class="card-subtitle">Semua data kuitansi tercatat &amp; dapat dicetak PDF atau dikirim ke WhatsApp.</p></div>
+          <div><h2 class="card-title">${ic("receipt")} Transaksi</h2><p class="card-subtitle">Pesanan, pembayaran, dan pengiriman.</p></div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button class="btn btn-sm" id="tx-csv">${ic("download")} Export CSV</button>
-            <button class="btn btn-sm btn-primary" id="tx-print">${ic("print")} Cetak Rekap PDF</button>
+            <button class="btn btn-sm" id="tx-csv">${ic("download")} CSV</button>
+            <button class="btn btn-sm btn-primary" id="tx-print">${ic("print")} Cetak PDF</button>
           </div>
         </div>
         <div class="table-wrap"><table class="data-table">
-          <thead><tr><th>Invoice / Tgl</th><th>Nasabah &amp; Alamat</th><th>Total</th><th>Metode / Status</th><th>Supir</th><th>Aksi</th></tr></thead>
+          <thead><tr><th>Invoice</th><th>Pelanggan</th><th>Total</th><th>Status</th><th>Supir</th><th>Aksi</th></tr></thead>
           <tbody>
             ${STATE.orders.map((o) => `
               <tr>
@@ -1084,13 +1085,13 @@
                 <td><span class="badge badge-accent">${esc(o.metodeBayar)}</span><br/><span class="badge ${o.statusBayar === "LUNAS" ? "badge-success" : (o.statusBayar === "BATAL" ? "badge-danger" : "badge-warn")}" style="margin-top:3px;">${esc(o.statusBayar)} / ${esc(o.statusKirim)}</span></td>
                 <td>
                   <select class="select" style="min-height:32px;font-size:12px;" data-assign="${esc(o.id)}">
-                    <option value="">-- Pilih Supir --</option>
+                    <option value="">— Pilih —</option>
                     ${drivers.map((d) => `<option value="${esc(d.id)}" ${o.supirId === d.id ? "selected" : ""}>${esc(d.nama)}</option>`).join("")}
                   </select>
                 </td>
                 <td>
                   <div style="display:flex;gap:5px;flex-wrap:wrap;">
-                    <button class="btn btn-sm btn-icon" data-rcp="${esc(o.id)}" title="Kuitansi PNG / WA / Print">${ic("receipt")}</button>
+                    <button class="btn btn-sm btn-icon" data-rcp="${esc(o.id)}" title="Kuitansi">${ic("receipt")}</button>
                     ${o.statusBayar !== "LUNAS" && o.statusKirim !== "DIBATALKAN" ? `<button class="btn btn-sm btn-success" data-paid="${esc(o.id)}">Lunas</button>` : ""}
                     ${o.statusKirim !== "DIBATALKAN" ? `<button class="btn btn-sm btn-danger" data-cancel="${esc(o.id)}">Batal</button>` : ""}
                   </div>
@@ -1101,7 +1102,7 @@
         </table></div>
       </div>
     `;
-    $("#tx-csv").onclick = () => Utils.exportCSV(STATE.orders.map((o) => ({ Invoice: o.invoice, Tanggal: o.tanggal, Nasabah: o.customerNama, HP: o.customerHp, Alamat: o.customerAlamat, Total: o.total, Metode: o.metodeBayar, StatusBayar: o.statusBayar, StatusKirim: o.statusKirim })), "rekap-transaksi-arefa.csv");
+    $("#tx-csv").onclick = () => Utils.exportCSV(STATE.orders.map((o) => ({ Invoice: o.invoice, Tanggal: o.tanggal, Pelanggan: o.customerNama, HP: o.customerHp, Alamat: o.customerAlamat, Total: o.total, Metode: o.metodeBayar, StatusBayar: o.statusBayar, StatusKirim: o.statusKirim })), "rekap-transaksi-arefa.csv");
     $("#tx-print").onclick = () => printMonthlyReport();
     el.querySelectorAll("[data-rcp]").forEach((b) => b.onclick = () => {
       const o = STATE.orders.find((x) => x.id === b.dataset.rcp);
@@ -1112,27 +1113,27 @@
       await refreshAll(true);
     });
     el.querySelectorAll("[data-cancel]").forEach((b) => b.onclick = async () => {
-      if (!confirm("Batalkan pesanan ini? Stok barang akan dikembalikan otomatis.")) return;
+      if (!confirm("Batalkan pesanan ini? Stok akan dikembalikan.")) return;
       await DB.cancelOrder(b.dataset.cancel);
       await refreshAll(true);
     });
     el.querySelectorAll("[data-assign]").forEach((sel) => sel.onchange = async () => {
       const d = STATE.employees.find((e) => e.id === sel.value);
       await DB.confirmOrder({ orderId: sel.dataset.assign, supirId: d ? d.id : "", supirNama: d ? d.nama : "", actorName: STATE.user?.nama });
-      Utils.toast("Supir pengantar diperbarui.", "success");
+      Utils.toast("Supir diperbarui.", "success");
     });
   }
 
-  /* ===================== 6. INVENTORI & RESTOCK ===================== */
+  /* ===================== 6. INVENTORI ===================== */
   function renderInventory(el) {
     el.innerHTML = `
       <div class="card">
         <div class="card-header">
-          <div><h2 class="card-title">${ic("box")} Manajemen Produk &amp; Stok Otomatis</h2><p class="card-subtitle">Stok berkurang saat checkout &amp; bertambah otomatis saat restock dicatat.</p></div>
-          <button class="btn btn-primary btn-sm" id="inv-add">${ic("plus")} Tambah Produk</button>
+          <div><h2 class="card-title">${ic("box")} Stok &amp; Produk</h2><p class="card-subtitle">Kelola katalog, harga, dan stok barang.</p></div>
+          <button class="btn btn-primary btn-sm" id="inv-add">${ic("plus")} Tambah</button>
         </div>
         <div class="table-wrap"><table class="data-table">
-          <thead><tr><th>Produk / SKU</th><th>Kategori</th><th>Modal</th><th>Harga Jual</th><th>Stok</th><th>Aksi</th></tr></thead>
+          <thead><tr><th>Produk</th><th>Kategori</th><th>Modal</th><th>Harga Jual</th><th>Stok</th><th>Aksi</th></tr></thead>
           <tbody>
             ${STATE.products.map((p) => `
               <tr>
@@ -1167,7 +1168,7 @@
   function openProductForm(p) {
     const isEdit = !!p;
     let imgData = p?.gambarUrl || "";
-    openModal(isEdit ? "Edit Produk" : "Tambah Produk Baru", `
+    openModal(isEdit ? "Edit Produk" : "Tambah Produk", `
       <div class="grid-2">
         <div class="field"><label>Nama Produk *</label><input class="input" id="pf-nama" value="${esc(p?.nama || "")}" /></div>
         <div class="field"><label>SKU</label><input class="input" id="pf-sku" value="${esc(p?.sku || "")}" /></div>
@@ -1176,13 +1177,13 @@
         <div class="field"><label>Harga Modal (Rp)</label><input class="input" id="pf-mod" type="number" value="${p?.hargaModal || 0}" /></div>
         <div class="field"><label>Harga Jual (Rp)</label><input class="input" id="pf-jual" type="number" value="${p?.hargaJual || 0}" /></div>
         <div class="field"><label>Stok Awal</label><input class="input" id="pf-stok" type="number" value="${p?.stok || 0}" /></div>
-        <div class="field"><label>Min. Peringatan Stok</label><input class="input" id="pf-min" type="number" value="${p?.minStok || 3}" /></div>
-        <div class="field"><label>Ilustrasi SVG Bawaan</label><select class="select" id="pf-svg">${["galam", "brugak", "lemari", "pintu", "jendela", "meja", "kusen", "dipan"].map((k) => `<option value="${k}" ${p?.svgKey === k ? "selected" : ""}>${k}</option>`).join("")}</select></div>
-        <div class="field"><label>Upload Foto Produk (Opsional)</label><input class="input" id="pf-file" type="file" accept="image/*" /></div>
+        <div class="field"><label>Minimum Stok</label><input class="input" id="pf-min" type="number" value="${p?.minStok || 3}" /></div>
+        <div class="field"><label>Ilustrasi Bawaan</label><select class="select" id="pf-svg">${["galam", "brugak", "lemari", "pintu", "jendela", "meja", "kusen", "dipan"].map((k) => `<option value="${k}" ${p?.svgKey === k ? "selected" : ""}>${k}</option>`).join("")}</select></div>
+        <div class="field"><label>Foto Produk</label><input class="input" id="pf-file" type="file" accept="image/*" /></div>
       </div>
       <div class="field"><label>Dimensi / Spesifikasi</label><input class="input" id="pf-dim" value="${esc(p?.dimensi || "")}" /></div>
       <div class="field"><label>Deskripsi</label><textarea class="textarea" id="pf-desc">${esc(p?.deskripsi || "")}</textarea></div>
-    `, `<button class="btn" data-close-modal>Batal</button><button class="btn btn-primary" id="pf-save">${ic("check")} Simpan Produk</button>`, "modal-lg");
+    `, `<button class="btn" data-close-modal>Batal</button><button class="btn btn-primary" id="pf-save">${ic("check")} Simpan</button>`, "modal-lg");
 
     $("#pf-file").onchange = async (e) => {
       if (e.target.files[0]) {
@@ -1210,11 +1211,11 @@
   function openRestockModal(p) {
     if (!p) return;
     openModal(`Restock — ${esc(p.nama)}`, `
-      <div class="field"><label>Jumlah Tambahan Stok (${esc(p.satuan)})</label><input class="input" id="rs-qty" type="number" min="1" value="10" /></div>
-      <div class="field"><label>Harga Modal Baru / ${esc(p.satuan)} (Rp)</label><input class="input" id="rs-mod" type="number" value="${p.hargaModal || 0}" /></div>
-      <div class="field"><label>Supplier (Opsional)</label><input class="input" id="rs-sup" placeholder="Nama supplier kayu" /></div>
-      <label style="display:flex;align-items:center;gap:8px;font-size:13px;"><input type="checkbox" id="rs-fin" checked /> Catat otomatis ke Pengeluaran / Pembelian Buku Kas</label>
-    `, `<button class="btn" data-close-modal>Batal</button><button class="btn btn-success" id="rs-save">${ic("check")} Tambah Stok</button>`, "modal-sm");
+      <div class="field"><label>Jumlah Tambahan (${esc(p.satuan)})</label><input class="input" id="rs-qty" type="number" min="1" value="10" /></div>
+      <div class="field"><label>Harga Modal / ${esc(p.satuan)} (Rp)</label><input class="input" id="rs-mod" type="number" value="${p.hargaModal || 0}" /></div>
+      <div class="field"><label>Supplier</label><input class="input" id="rs-sup" placeholder="Nama supplier" /></div>
+      <label style="display:flex;align-items:center;gap:8px;font-size:13px;"><input type="checkbox" id="rs-fin" checked /> Catat ke Buku Kas</label>
+    `, `<button class="btn" data-close-modal>Batal</button><button class="btn btn-success" id="rs-save">${ic("check")} Simpan</button>`, "modal-sm");
     $("#rs-save").onclick = async () => {
       const qty = Number($("#rs-qty").value || 0);
       const modal = Number($("#rs-mod").value || 0);
@@ -1227,13 +1228,13 @@
     };
   }
 
-  /* ===================== 7. KEUANGAN / AKUNTING ===================== */
+  /* ===================== 7. KEUANGAN ===================== */
   function renderFinance(el) {
     const sub = STATE.finSubTab;
     const cats = ["Penjualan Barang", "Modal Awal Usaha", "Restock / Pembelian Bahan", "Uang Konsumsi", "Gaji Pegawai", "Gaji Tukang / Borongan", ...STATE.custom_items.map((c) => c.nama)];
     el.innerHTML = `
       <div class="subtabs">
-        ${[["kas", "Buku Kas & Modal"], ["hutang", "Hutang & Piutang"], ["gaji", "Gaji & Ongkos"], ["ongkir", "Ongkir COD & TTD"]].map(([k, l]) =>
+        ${[["kas", "Buku Kas"], ["hutang", "Hutang & Piutang"], ["gaji", "Gaji"], ["ongkir", "Ongkir & TTD"]].map(([k, l]) =>
           `<button class="subtab ${sub === k ? "active" : ""}" data-fsub="${k}">${l}</button>`).join("")}
       </div>
       <div id="fin-body"></div>
@@ -1245,11 +1246,11 @@
       body.innerHTML = `
         <div class="card">
           <div class="card-header">
-            <h3 class="card-title">${ic("wallet")} Buku Kas (Modal, Masuk, Keluar &amp; Pembelian)</h3>
+            <h3 class="card-title">${ic("wallet")} Buku Kas</h3>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
               <button class="btn btn-sm" id="fin-csv">${ic("download")} CSV</button>
-              <button class="btn btn-sm" id="fin-pdf">${ic("print")} Laporan Bulanan PDF</button>
-              <button class="btn btn-sm btn-primary" id="fin-add">${ic("plus")} Catat Transaksi</button>
+              <button class="btn btn-sm" id="fin-pdf">${ic("print")} Laporan PDF</button>
+              <button class="btn btn-sm btn-primary" id="fin-add">${ic("plus")} Catat</button>
             </div>
           </div>
           <div class="table-wrap"><table class="data-table">
@@ -1268,17 +1269,17 @@
       $("#fin-csv").onclick = () => Utils.exportCSV(STATE.finance, "buku-kas-arefa.csv");
       $("#fin-pdf").onclick = printMonthlyReport;
       $("#fin-add").onclick = () => {
-        openModal("Catat Transaksi Kas / Modal Awal", `
+        openModal("Catat Transaksi Kas", `
           <div class="grid-2">
-            <div class="field"><label>Tipe</label><select class="select" id="fn-tipe"><option value="MASUK">Uang Masuk</option><option value="KELUAR">Uang Keluar</option><option value="MODAL">Set Modal Awal</option><option value="PEMBELIAN">Pembelian Bahan</option></select></div>
-            <div class="field"><label>Kategori (termasuk item Operator)</label><select class="select" id="fn-kat">${cats.map((c) => `<option>${esc(c)}</option>`).join("")}</select></div>
+            <div class="field"><label>Tipe</label><select class="select" id="fn-tipe"><option value="MASUK">Uang Masuk</option><option value="KELUAR">Uang Keluar</option><option value="MODAL">Modal Awal</option><option value="PEMBELIAN">Pembelian Bahan</option></select></div>
+            <div class="field"><label>Kategori</label><select class="select" id="fn-kat">${cats.map((c) => `<option>${esc(c)}</option>`).join("")}</select></div>
           </div>
           <div class="field"><label>Nominal (Rp)</label><input class="input" id="fn-nom" type="number" min="1" /></div>
           <div class="field"><label>Keterangan</label><input class="input" id="fn-ket" /></div>
         `, `<button class="btn" data-close-modal>Batal</button><button class="btn btn-primary" id="fn-save">${ic("check")} Simpan</button>`, "modal-sm");
         $("#fn-save").onclick = async () => {
           const nom = Number($("#fn-nom").value || 0);
-          if (nom <= 0) return Utils.toast("Nominal harus > 0.", "warn");
+          if (nom <= 0) return Utils.toast("Nominal harus lebih dari 0.", "warn");
           await DB.upsertItem("finance", { id: Utils.uid("FIN"), tanggal: new Date().toISOString(), tipe: $("#fn-tipe").value, kategori: $("#fn-kat").value, nominal: nom, keterangan: $("#fn-ket").value.trim(), user: STATE.user?.nama || "Akunting" }, STATE.user?.role);
           closeModal(); await refreshAll(true);
         };
@@ -1288,12 +1289,12 @@
     if (sub === "hutang") {
       body.innerHTML = `
         <div class="card">
-          <div class="card-header"><h3 class="card-title">Hutang Perusahaan &amp; Piutang Nasabah</h3><button class="btn btn-sm btn-primary" id="db-add">${ic("plus")} Tambah</button></div>
+          <div class="card-header"><h3 class="card-title">Hutang &amp; Piutang</h3><button class="btn btn-sm btn-primary" id="db-add">${ic("plus")} Tambah</button></div>
           <div class="table-wrap"><table class="data-table">
             <thead><tr><th>Jenis</th><th>Pihak</th><th>Total</th><th>Sisa</th><th>Jatuh Tempo</th><th>Aksi</th></tr></thead>
             <tbody>${STATE.debts.map((d) => `
               <tr>
-                <td><span class="badge ${d.jenis === "PIUTANG_NASABAH" ? "badge-info" : "badge-warn"}">${d.jenis === "PIUTANG_NASABAH" ? "Piutang" : "Hutang Usaha"}</span></td>
+                <td><span class="badge ${d.jenis === "PIUTANG_NASABAH" ? "badge-info" : "badge-warn"}">${d.jenis === "PIUTANG_NASABAH" ? "Piutang" : "Hutang"}</span></td>
                 <td><strong>${esc(d.pihak)}</strong><div style="font-size:11px;color:var(--text-muted);">${esc(d.kontakHp || "")} • ${esc(d.catatan || "")}</div></td>
                 <td>${rp(d.total)}</td>
                 <td><strong>${rp(d.sisa)}</strong></td>
@@ -1301,7 +1302,7 @@
                 <td>
                   <div style="display:flex;gap:5px;">
                     ${d.sisa > 0 ? `<button class="btn btn-sm btn-success" data-payd="${esc(d.id)}">Bayar</button>` : `<span class="badge badge-success">LUNAS</span>`}
-                    ${d.jenis === "PIUTANG_NASABAH" && d.sisa > 0 ? `<button class="btn btn-sm btn-icon" data-tagih="${esc(d.id)}" title="Tagih WA">${ic("wa")}</button>` : ""}
+                    ${d.jenis === "PIUTANG_NASABAH" && d.sisa > 0 ? `<button class="btn btn-sm btn-icon" data-tagih="${esc(d.id)}" title="WhatsApp">${ic("wa")}</button>` : ""}
                   </div>
                 </td>
               </tr>`).join("")}
@@ -1310,8 +1311,8 @@
         </div>`;
       $("#db-add").onclick = () => {
         openModal("Tambah Hutang / Piutang", `
-          <div class="field"><label>Jenis</label><select class="select" id="da-jns"><option value="PIUTANG_NASABAH">Piutang Nasabah</option><option value="HUTANG_USAHA">Hutang Perusahaan</option></select></div>
-          <div class="field"><label>Nama Pihak / Nasabah</label><input class="input" id="da-pihak" /></div>
+          <div class="field"><label>Jenis</label><select class="select" id="da-jns"><option value="PIUTANG_NASABAH">Piutang</option><option value="HUTANG_USAHA">Hutang</option></select></div>
+          <div class="field"><label>Nama Pihak</label><input class="input" id="da-pihak" /></div>
           <div class="grid-2">
             <div class="field"><label>No. WA</label><input class="input" id="da-hp" /></div>
             <div class="field"><label>Jatuh Tempo</label><input class="input" id="da-jt" type="date" value="${Utils.todayInput()}" /></div>
@@ -1327,7 +1328,7 @@
       };
       body.querySelectorAll("[data-payd]").forEach((b) => b.onclick = async () => {
         const d = STATE.debts.find((x) => x.id === b.dataset.payd);
-        const amt = prompt(`Nominal pembayaran untuk ${d.pihak} (sisa ${rp(d.sisa)}):`, String(d.sisa));
+        const amt = prompt(`Nominal pembayaran ${d.pihak} (sisa ${rp(d.sisa)}):`, String(d.sisa));
         if (!amt || Number(amt) <= 0) return;
         await DB.payDebt({ debtId: d.id, amount: Number(amt), actorName: STATE.user?.nama || "Akunting" });
         await refreshAll(true);
@@ -1342,7 +1343,7 @@
     if (sub === "gaji") {
       body.innerHTML = `
         <div class="card">
-          <div class="card-header"><h3 class="card-title">Gaji Pegawai, Tukang &amp; Ongkos Proyek</h3><button class="btn btn-sm btn-primary" id="py-add">${ic("plus")} Input Gaji</button></div>
+          <div class="card-header"><h3 class="card-title">Gaji &amp; Upah</h3><button class="btn btn-sm btn-primary" id="py-add">${ic("plus")} Tambah</button></div>
           <div class="table-wrap"><table class="data-table">
             <thead><tr><th>Pegawai</th><th>Tipe / Periode</th><th>Nominal</th><th>Status</th><th>Aksi</th></tr></thead>
             <tbody>${STATE.payroll.map((py) => `
@@ -1354,7 +1355,7 @@
                 <td>
                   <div style="display:flex;gap:5px;">
                     ${py.statusBayar !== "LUNAS" ? `<button class="btn btn-sm btn-success" data-pypaid="${esc(py.id)}">Bayar</button>` : ""}
-                    <button class="btn btn-sm btn-icon" data-pyprint="${esc(py.id)}" title="Cetak Slip">${ic("print")}</button>
+                    <button class="btn btn-sm btn-icon" data-pyprint="${esc(py.id)}" title="Slip">${ic("print")}</button>
                   </div>
                 </td>
               </tr>`).join("")}
@@ -1362,14 +1363,14 @@
           </table></div>
         </div>`;
       $("#py-add").onclick = () => {
-        openModal("Input Gaji / Ongkos Tukang", `
-          <div class="field"><label>Pegawai / Tukang / Supir</label><select class="select" id="pa-emp">${STATE.employees.map((e) => `<option value="${esc(e.id)}">${esc(e.nama)} (${esc(e.jabatan)})</option>`).join("")}</select></div>
+        openModal("Input Gaji / Upah", `
+          <div class="field"><label>Pegawai</label><select class="select" id="pa-emp">${STATE.employees.map((e) => `<option value="${esc(e.id)}">${esc(e.nama)} (${esc(e.jabatan)})</option>`).join("")}</select></div>
           <div class="grid-2">
             <div class="field"><label>Tipe</label><select class="select" id="pa-tipe"><option>Gaji Bulanan</option><option>Upah Harian</option><option>Ongkos Borongan</option><option>Uang Konsumsi</option><option>Uang Jalan Supir</option></select></div>
             <div class="field"><label>Periode</label><input class="input" id="pa-per" value="Desember 2026" /></div>
           </div>
           <div class="field"><label>Nominal (Rp)</label><input class="input" id="pa-nom" type="number" /></div>
-          <div class="field"><label>Keterangan Proyek / Tugas</label><input class="input" id="pa-ket" /></div>
+          <div class="field"><label>Keterangan</label><input class="input" id="pa-ket" /></div>
         `, `<button class="btn" data-close-modal>Batal</button><button class="btn btn-primary" id="pa-save">Simpan</button>`, "modal-sm");
         $("#pa-save").onclick = async () => {
           const e = STATE.employees.find((x) => x.id === $("#pa-emp").value);
@@ -1392,20 +1393,20 @@
       body.innerHTML = `
         <div class="grid-2">
           <div class="card">
-            <h3 class="card-title" style="margin-bottom:12px;">Tarif Ongkir COD Otomatis</h3>
-            <div class="field"><label>Tarif Dasar Pengantaran (Rp)</label><input class="input" id="ok-dasar" type="number" value="${s.ongkirDasar || 0}" /></div>
+            <h3 class="card-title" style="margin-bottom:12px;">Tarif Ongkir</h3>
+            <div class="field"><label>Tarif Dasar (Rp)</label><input class="input" id="ok-dasar" type="number" value="${s.ongkirDasar || 0}" /></div>
             <div class="field"><label>Tarif per Kilometer (Rp/km)</label><input class="input" id="ok-km" type="number" value="${s.ongkirPerKm || 0}" /></div>
-            <div class="field"><label>Gratis Ongkir Minimum Belanja (Rp)</label><input class="input" id="ok-free" type="number" value="${s.gratisOngkirMinBelanja || 0}" /></div>
-            <button class="btn btn-primary" id="ok-save">${ic("check")} Simpan Tarif Ongkir</button>
+            <div class="field"><label>Minimum Gratis Ongkir (Rp)</label><input class="input" id="ok-free" type="number" value="${s.gratisOngkirMinBelanja || 0}" /></div>
+            <button class="btn btn-primary" id="ok-save">${ic("check")} Simpan</button>
           </div>
           <div class="card">
-            <h3 class="card-title" style="margin-bottom:8px;">Tanda Tangan Digital Akunting</h3>
-            <p style="font-size:12px;color:var(--text-muted);margin:0 0 8px;">Otomatis tampil di gambar Kuitansi PNG yang dikirim ke WhatsApp.</p>
+            <h3 class="card-title" style="margin-bottom:8px;">Tanda Tangan Digital</h3>
+            <p style="font-size:12px;color:var(--text-muted);margin:0 0 8px;">Ditampilkan pada kuitansi digital.</p>
             <div class="field"><label>Nama Penandatangan</label><input class="input" id="sig-name" value="${esc(s.namaAkunting || "")}" /></div>
             <div class="sig-wrap"><canvas id="sig-canvas" width="460" height="150"></canvas></div>
             <div style="display:flex;gap:8px;margin-top:8px;">
               <button class="btn btn-sm" id="sig-clear">Hapus</button>
-              <button class="btn btn-sm btn-primary" id="sig-save">${ic("check")} Simpan TTD Digital</button>
+              <button class="btn btn-sm btn-primary" id="sig-save">${ic("check")} Simpan</button>
             </div>
           </div>
         </div>`;
@@ -1440,12 +1441,12 @@
     window.onmouseup = window.ontouchend = () => { drawing = false; };
   }
 
-  /* ===================== 8. OPERATOR (PEGAWAI, ID CARD, AKUN, ITEM) ===================== */
+  /* ===================== 8. OPERATOR ===================== */
   function renderOperator(el) {
     const sub = STATE.opSubTab;
     el.innerHTML = `
       <div class="subtabs">
-        ${[["pegawai", "Data Pegawai & ID Card"], ["akun", "User & Password"], ["item", "Item Operasional Akunting"]].map(([k, l]) =>
+        ${[["pegawai", "Pegawai"], ["akun", "Akun"], ["item", "Item Biaya"]].map(([k, l]) =>
           `<button class="subtab ${sub === k ? "active" : ""}" data-osub="${k}">${l}</button>`).join("")}
       </div>
       <div id="op-body"></div>
@@ -1456,9 +1457,9 @@
     if (sub === "pegawai") {
       body.innerHTML = `
         <div class="card">
-          <div class="card-header"><h3 class="card-title">${ic("users")} Pegawai, Tukang, Peladen, Supir &amp; Supplier</h3><button class="btn btn-sm btn-primary" id="emp-add">${ic("plus")} Tambah</button></div>
+          <div class="card-header"><h3 class="card-title">${ic("users")} Data Pegawai</h3><button class="btn btn-sm btn-primary" id="emp-add">${ic("plus")} Tambah</button></div>
           <div class="table-wrap"><table class="data-table">
-            <thead><tr><th>NIK / Nama</th><th>Jabatan</th><th>Kontak</th><th>Upah</th><th>Aksi</th></tr></thead>
+            <thead><tr><th>Nama / NIK</th><th>Jabatan</th><th>Kontak</th><th>Upah</th><th>Aksi</th></tr></thead>
             <tbody>${STATE.employees.map((e) => `
               <tr>
                 <td><strong>${esc(e.nama)}</strong><div style="font-size:11px;color:var(--text-muted);">${esc(e.nik)}</div></td>
@@ -1471,13 +1472,13 @@
           </table></div>
         </div>`;
       $("#emp-add").onclick = () => {
-        openModal("Tambah Pegawai / Tukang / Supir", `
+        openModal("Tambah Pegawai", `
           <div class="grid-2">
             <div class="field"><label>Nama Lengkap</label><input class="input" id="ea-nama" /></div>
             <div class="field"><label>NIK / Kode</label><input class="input" id="ea-nik" value="ARF-0${STATE.employees.length + 1}" /></div>
             <div class="field"><label>Jabatan</label><select class="select" id="ea-jab"><option>Tukang</option><option>Supir</option><option>Peladen</option><option>Supplier</option><option>Akunting</option><option>Operator</option></select></div>
             <div class="field"><label>No. HP / WA</label><input class="input" id="ea-hp" /></div>
-            <div class="field"><label>Upah Harian / Dasar (Rp)</label><input class="input" id="ea-upah" type="number" value="100000" /></div>
+            <div class="field"><label>Upah Dasar (Rp)</label><input class="input" id="ea-upah" type="number" value="100000" /></div>
             <div class="field"><label>Skema Upah</label><select class="select" id="ea-sk"><option>HARIAN</option><option>BORONGAN</option><option>BULANAN</option></select></div>
           </div>
         `, `<button class="btn" data-close-modal>Batal</button><button class="btn btn-primary" id="ea-save">Simpan</button>`);
@@ -1493,7 +1494,7 @@
       const isAdmin = STATE.user?.role === "ADMIN";
       body.innerHTML = `
         <div class="card">
-          <div class="card-header"><h3 class="card-title">Kelola Akun Login (${isAdmin ? "Semua Role" : "Kecuali Admin"})</h3><button class="btn btn-sm btn-primary" id="usr-add">${ic("plus")} Buat User</button></div>
+          <div class="card-header"><h3 class="card-title">Manajemen Akun</h3><button class="btn btn-sm btn-primary" id="usr-add">${ic("plus")} Tambah</button></div>
           <div class="table-wrap"><table class="data-table">
             <thead><tr><th>Username</th><th>Nama</th><th>Role</th><th>Jabatan</th><th>Aksi</th></tr></thead>
             <tbody>${STATE.users.map((u) => `
@@ -1508,25 +1509,25 @@
           </table></div>
         </div>`;
       $("#usr-add").onclick = () => {
-        openModal("Buat Akun Login Baru", `
+        openModal("Tambah Akun", `
           <div class="grid-2">
             <div class="field"><label>Username</label><input class="input" id="ua-user" /></div>
             <div class="field"><label>Password</label><input class="input" id="ua-pass" type="password" /></div>
             <div class="field"><label>Role</label><select class="select" id="ua-role">${isAdmin ? `<option>ADMIN</option>` : ""}<option>AKUNTING</option><option>OPERATOR</option><option>STAF</option></select></div>
-            <div class="field"><label>Tautkan Pegawai</label><select class="select" id="ua-emp">${STATE.employees.map((e) => `<option value="${esc(e.id)}">${esc(e.nama)} (${esc(e.jabatan)})</option>`).join("")}</select></div>
+            <div class="field"><label>Pegawai</label><select class="select" id="ua-emp">${STATE.employees.map((e) => `<option value="${esc(e.id)}">${esc(e.nama)} (${esc(e.jabatan)})</option>`).join("")}</select></div>
           </div>
-        `, `<button class="btn" data-close-modal>Batal</button><button class="btn btn-primary" id="ua-save">Buat Akun</button>`, "modal-sm");
+        `, `<button class="btn" data-close-modal>Batal</button><button class="btn btn-primary" id="ua-save">Simpan</button>`, "modal-sm");
         $("#ua-save").onclick = async () => {
           const emp = STATE.employees.find((e) => e.id === $("#ua-emp").value);
           const pw = $("#ua-pass").value;
-          if (!$("#ua-user").value.trim() || pw.length < 4) return Utils.toast("Username & password minimal 4 karakter.", "warn");
+          if (!$("#ua-user").value.trim() || pw.length < 4) return Utils.toast("Username dan password minimal 4 karakter.", "warn");
           const h = await Utils.sha256(pw);
           await DB.upsertItem("users", { id: Utils.uid("USR"), username: $("#ua-user").value.trim().toLowerCase(), passwordHash: h, nama: emp?.nama || $("#ua-user").value, role: $("#ua-role").value, employeeId: emp?.id || "", jabatan: emp?.jabatan || "", aktif: true }, STATE.user?.role);
           closeModal(); await refreshAll(true);
         };
       };
       body.querySelectorAll("[data-delu]").forEach((b) => b.onclick = async () => {
-        if (!confirm("Hapus user ini?")) return;
+        if (!confirm("Hapus akun ini?")) return;
         await DB.deleteItem("users", b.dataset.delu, STATE.user?.role);
         await refreshAll(true);
       });
@@ -1535,15 +1536,15 @@
     if (sub === "item") {
       body.innerHTML = `
         <div class="card">
-          <div class="card-header"><h3 class="card-title">Item Operasional Tambahan untuk Akunting</h3><button class="btn btn-sm btn-primary" id="ci-add">${ic("plus")} Tambah Item</button></div>
+          <div class="card-header"><h3 class="card-title">Item Operasional</h3><button class="btn btn-sm btn-primary" id="ci-add">${ic("plus")} Tambah</button></div>
           <div class="table-wrap"><table class="data-table">
             <thead><tr><th>Nama Item</th><th>Jenis</th><th>Keterangan</th><th></th></tr></thead>
             <tbody>${STATE.custom_items.map((c) => `<tr><td><strong>${esc(c.nama)}</strong></td><td><span class="badge ${c.jenis === "MASUK" ? "badge-success" : "badge-warn"}">${esc(c.jenis)}</span></td><td>${esc(c.keterangan || "-")}</td><td><button class="btn btn-sm btn-icon btn-danger" data-delci="${esc(c.id)}">${ic("trash")}</button></td></tr>`).join("")}</tbody>
           </table></div>
         </div>`;
       $("#ci-add").onclick = () => {
-        openModal("Tambah Item Rutin / Biaya Operasional", `
-          <div class="field"><label>Nama Item (mis. Uang Konsumsi, Ongkos Bongkar)</label><input class="input" id="ci-nama" /></div>
+        openModal("Tambah Item Operasional", `
+          <div class="field"><label>Nama Item</label><input class="input" id="ci-nama" /></div>
           <div class="field"><label>Jenis</label><select class="select" id="ci-jns"><option value="KELUAR">Pengeluaran</option><option value="MASUK">Pemasukan</option></select></div>
           <div class="field"><label>Keterangan</label><input class="input" id="ci-ket" /></div>
         `, `<button class="btn" data-close-modal>Batal</button><button class="btn btn-primary" id="ci-save">Simpan</button>`, "modal-sm");
@@ -1575,13 +1576,13 @@
           ${QRBarcode.renderBarcodeSVG(emp.nik, 190, 32)}
         </div>
       </div>`;
-    openModal("Kartu Pegawai Siap Cetak", html, `<button class="btn btn-primary" id="print-idc">${ic("print")} Cetak ID Card PDF</button>`, "modal-sm");
+    openModal("Kartu ID Pegawai", html, `<button class="btn btn-primary" id="print-idc">${ic("print")} Cetak PDF</button>`, "modal-sm");
     $("#print-idc").onclick = () => {
       const pr = $("#print-root"); pr.className = ""; pr.innerHTML = `<div style="padding:20px;">${html}</div>`; window.print();
     };
   }
 
-  /* ===================== 9. STAF (SUPIR / TUKANG / PELADEN) ===================== */
+  /* ===================== 9. STAF ===================== */
   function renderStaff(el) {
     const uid = STATE.user?.employeeId;
     const myTasks = STATE.orders.filter((o) => o.statusKirim !== "DIBATALKAN" && (STATE.user?.role === "ADMIN" || !o.supirId || o.supirId === uid));
@@ -1589,7 +1590,7 @@
     el.innerHTML = `
       <div class="grid-2">
         <div class="card">
-          <h3 class="card-title" style="margin-bottom:10px;">${ic("truck")} Tugas Pengantaran &amp; Konfirmasi COD / Cash</h3>
+          <h3 class="card-title" style="margin-bottom:10px;">${ic("truck")} Tugas Pengiriman</h3>
           ${myTasks.length ? myTasks.map((o) => `
             <div class="callout" style="margin-bottom:10px;">
               <strong>${esc(o.invoice)} — ${esc(o.customerNama)}</strong><br/>
@@ -1597,24 +1598,24 @@
               <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;">
                 <span class="badge ${o.statusBayar === "LUNAS" ? "badge-success" : "badge-warn"}">${esc(o.statusBayar)}</span>
                 <span class="badge badge-info">${esc(o.statusKirim)}</span>
-                ${o.statusBayar !== "LUNAS" ? `<button class="btn btn-sm btn-success" data-stpaid="${esc(o.id)}">Terima Uang &amp; Selesai</button>` : (o.statusKirim !== "SELESAI" ? `<button class="btn btn-sm btn-primary" data-stdone="${esc(o.id)}">Konfirmasi Selesai</button>` : "")}
+                ${o.statusBayar !== "LUNAS" ? `<button class="btn btn-sm btn-success" data-stpaid="${esc(o.id)}">Selesai &amp; Lunas</button>` : (o.statusKirim !== "SELESAI" ? `<button class="btn btn-sm btn-primary" data-stdone="${esc(o.id)}">Selesai</button>` : "")}
               </div>
             </div>
           `).join("") : `<div class="empty-state">Tidak ada tugas aktif.</div>`}
         </div>
         <div class="card">
-          <h3 class="card-title" style="margin-bottom:10px;">${ic("money")} Gaji &amp; Ongkos Proyek Saya</h3>
+          <h3 class="card-title" style="margin-bottom:10px;">${ic("money")} Gaji &amp; Upah</h3>
           ${myPay.length ? myPay.map((py) => `
             <div class="callout" style="margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
               <div><strong>${esc(py.tipe)} (${esc(py.periode)})</strong><div style="font-size:12px;color:var(--text-muted);">${esc(py.keterangan || "")}</div><strong style="color:var(--accent);">${rp(py.nominal)}</strong></div>
               <div style="display:flex;gap:6px;align-items:center;"><span class="badge ${py.statusBayar === "LUNAS" ? "badge-success" : "badge-warn"}">${esc(py.statusBayar)}</span><button class="btn btn-sm btn-icon" data-stslip="${esc(py.id)}">${ic("print")}</button></div>
             </div>
-          `).join("") : `<div class="empty-state">Belum ada riwayat gaji tercatat.</div>`}
+          `).join("") : `<div class="empty-state">Belum ada riwayat gaji.</div>`}
         </div>
       </div>
     `;
     el.querySelectorAll("[data-stpaid]").forEach((b) => b.onclick = async () => {
-      if (!confirm("Konfirmasi uang COD/Cash sudah diterima & pekerjaan selesai?")) return;
+      if (!confirm("Konfirmasi pembayaran diterima dan pengiriman selesai?")) return;
       await DB.confirmOrder({ orderId: b.dataset.stpaid, markPaid: true, markDone: true, actorName: STATE.user?.nama });
       await refreshAll(true);
     });
@@ -1625,13 +1626,13 @@
     el.querySelectorAll("[data-stslip]").forEach((b) => b.onclick = () => printPayslip(STATE.payroll.find((x) => x.id === b.dataset.stslip)));
   }
 
-  /* ===================== 10. PENGATURAN ADMIN ===================== */
+  /* ===================== 10. PENGATURAN ===================== */
   function renderSettings(el) {
     const s = STATE.settings;
     const sub = STATE.setSubTab;
     el.innerHTML = `
       <div class="subtabs">
-        ${[["usaha", "Identitas Usaha & Rekening"], ["tema", "10 Tema Tampilan"], ["db", "Database & Validasi"], ["backup", "Backup & Hapus Data"]].map(([k, l]) =>
+        ${[["usaha", "Identitas"], ["tema", "Tema"], ["db", "Database"], ["backup", "Backup & Reset"]].map(([k, l]) =>
           `<button class="subtab ${sub === k ? "active" : ""}" data-ssub="${k}">${l}</button>`).join("")}
       </div>
       <div id="set-body"></div>
@@ -1642,21 +1643,21 @@
     if (sub === "usaha") {
       body.innerHTML = `
         <div class="card">
-          <h3 class="card-title" style="margin-bottom:12px;">Profil Usaha, Rekening, QRIS &amp; Logo</h3>
+          <h3 class="card-title" style="margin-bottom:12px;">Profil Usaha</h3>
           <div class="grid-2">
             <div class="field"><label>Nama Usaha</label><input class="input" id="st-nama" value="${esc(s.namaUsaha)}" /></div>
-            <div class="field"><label>No. Izin Usaha (NIB/SIUP)</label><input class="input" id="st-izin" value="${esc(s.noIzin || "")}" /></div>
+            <div class="field"><label>No. Izin Usaha</label><input class="input" id="st-izin" value="${esc(s.noIzin || "")}" /></div>
             <div class="field"><label>Tagline</label><input class="input" id="st-tag" value="${esc(s.tagline || "")}" /></div>
-            <div class="field"><label>No. WhatsApp Perusahaan (62...)</label><input class="input" id="st-wa" value="${esc(s.teleponWa || "")}" /></div>
+            <div class="field"><label>No. WhatsApp (62...)</label><input class="input" id="st-wa" value="${esc(s.teleponWa || "")}" /></div>
             <div class="field"><label>Bank</label><input class="input" id="st-bnk" value="${esc(s.bankNama || "")}" /></div>
             <div class="field"><label>No. Rekening</label><input class="input" id="st-rek" value="${esc(s.bankRekening || "")}" /></div>
-            <div class="field"><label>Atas Nama Rekening</label><input class="input" id="st-an" value="${esc(s.bankAtasNama || "")}" /></div>
+            <div class="field"><label>Atas Nama</label><input class="input" id="st-an" value="${esc(s.bankAtasNama || "")}" /></div>
             <div class="field"><label>Koordinat Toko (Lat, Lng)</label><input class="input" id="st-geo" value="${s.lat}, ${s.lng}" /></div>
-            <div class="field"><label>Upload Logo Usaha</label><input class="input" id="st-logo" type="file" accept="image/*" /></div>
-            <div class="field"><label>Upload Gambar QRIS Perusahaan</label><input class="input" id="st-qris" type="file" accept="image/*" /></div>
+            <div class="field"><label>Logo Usaha</label><input class="input" id="st-logo" type="file" accept="image/*" /></div>
+            <div class="field"><label>Gambar QRIS</label><input class="input" id="st-qris" type="file" accept="image/*" /></div>
           </div>
           <div class="field"><label>Alamat Lengkap</label><textarea class="textarea" id="st-alm">${esc(s.alamat || "")}</textarea></div>
-          <button class="btn btn-primary" id="st-save">${ic("check")} Simpan Pengaturan Usaha</button>
+          <button class="btn btn-primary" id="st-save">${ic("check")} Simpan</button>
         </div>`;
       let logoUp = s.logoDataUrl || "", qrisUp = s.qrisDataUrl || "";
       $("#st-logo").onchange = async (e) => { if (e.target.files[0]) logoUp = await Utils.fileToDataUrl(e.target.files[0], 400, 0.85); };
@@ -1674,7 +1675,7 @@
     }
 
     if (sub === "tema") {
-      body.innerHTML = `<div class="card"><h3 class="card-title" style="margin-bottom:12px;">10 Pilihan Tema Windows 11 Minimalis &amp; Bunga Abstrak</h3>
+      body.innerHTML = `<div class="card"><h3 class="card-title" style="margin-bottom:12px;">Tema Tampilan</h3>
         <div class="theme-grid">${(window.THEME_LIST || []).map((t) => `
           <button class="theme-card ${s.theme === t.id ? "active" : ""}" data-stheme="${t.id}">
             <div class="theme-swatch" style="background:linear-gradient(135deg,${t.swatches[0]},${t.swatches[1]}33);">${t.swatches.map((c) => `<span class="swatch-dot" style="background:${c};"></span>`).join("")}</div>
@@ -1685,22 +1686,26 @@
         applyTheme(b.dataset.stheme);
         await DB.saveSettings({ theme: b.dataset.stheme });
         renderSettings(el);
-        Utils.toast("Tema disimpan & disinkronkan!", "success");
+        Utils.toast("Tema disimpan.", "success");
       });
     }
 
     if (sub === "db") {
+      const modeLbl = DB.getConn().mode === "gdrive" ? "GOOGLE DRIVE" : (DB.getConn().mode === "demo" ? "LOKAL" : "FIREBASE");
       body.innerHTML = `
         <div class="card">
-          <h3 class="card-title" style="margin-bottom:10px;">Database Cloud, Teks Validasi Kuitansi &amp; Template WA</h3>
-          <div class="callout info" style="margin-bottom:12px;">Mode aktif saat ini: <strong>${esc(DB.getConn().mode.toUpperCase())}</strong> &nbsp; <button class="btn btn-sm btn-primary" id="db-open-wiz">Ubah Koneksi Drive / Firebase</button></div>
-          <div class="field"><label>Teks Kuitansi VALID</label><input class="input" id="vt-ok" value="${esc(s.validReceiptText || "")}" /></div>
-          <div class="field"><label>Teks Kuitansi INVALID</label><input class="input" id="vt-no" value="${esc(s.invalidReceiptText || "")}" /></div>
-          <div class="field"><label>URL Publik GitHub Pages (opsional untuk link QR kuitansi)</label><input class="input" id="vt-url" value="${esc(s.publicBaseUrl || "")}" placeholder="https://username.github.io/arefa-mebel" /></div>
-          <div class="field"><label>Template Pesan WA Kuitansi</label><textarea class="textarea" id="vt-wa" style="min-height:140px;">${esc(s.waReceiptTemplate || window.APP_CONFIG.WHATSAPP.RECEIPT_TEMPLATE)}</textarea></div>
-          <button class="btn btn-primary" id="vt-save">${ic("check")} Simpan Pengaturan</button>
+          <h3 class="card-title" style="margin-bottom:10px;">Koneksi Database &amp; Template</h3>
+          <div class="callout info" style="margin-bottom:12px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+            <span>Database aktif: <strong>${esc(modeLbl)}</strong></span>
+            <button class="btn btn-sm btn-primary" id="db-open-wiz">${ic("db")} Ubah Koneksi</button>
+          </div>
+          <div class="field"><label>Pesan Kuitansi Valid</label><input class="input" id="vt-ok" value="${esc(s.validReceiptText || "")}" /></div>
+          <div class="field"><label>Pesan Kuitansi Tidak Valid</label><input class="input" id="vt-no" value="${esc(s.invalidReceiptText || "")}" /></div>
+          <div class="field"><label>URL Publik (QR Kuitansi)</label><input class="input" id="vt-url" value="${esc(s.publicBaseUrl || "")}" placeholder="https://username.github.io/arefa-mebel" /></div>
+          <div class="field"><label>Template Pesan WhatsApp</label><textarea class="textarea" id="vt-wa" style="min-height:140px;">${esc(s.waReceiptTemplate || window.APP_CONFIG.WHATSAPP.RECEIPT_TEMPLATE)}</textarea></div>
+          <button class="btn btn-primary" id="vt-save">${ic("check")} Simpan</button>
         </div>`;
-      $("#db-open-wiz").onclick = () => openSetupWizard(false);
+      $("#db-open-wiz").onclick = openSetupWizard;
       $("#vt-save").onclick = async () => {
         await DB.saveSettings({ validReceiptText: $("#vt-ok").value, invalidReceiptText: $("#vt-no").value, publicBaseUrl: $("#vt-url").value.trim(), waReceiptTemplate: $("#vt-wa").value });
         await refreshAll(true);
@@ -1711,39 +1716,39 @@
       body.innerHTML = `
         <div class="grid-2">
           <div class="card">
-            <h3 class="card-title" style="margin-bottom:8px;">Backup &amp; Restore Database (JSON)</h3>
-            <p style="font-size:12.5px;color:var(--text-muted);">Unduh salinan penuh semua tabel data atau pulihkan kembali kapan saja.</p>
+            <h3 class="card-title" style="margin-bottom:8px;">Backup &amp; Restore</h3>
+            <p style="font-size:12.5px;color:var(--text-muted);">Simpan atau pulihkan salinan data dalam format JSON.</p>
             <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
-              <button class="btn btn-primary" id="bk-export">${ic("download")} Unduh Backup JSON</button>
+              <button class="btn btn-primary" id="bk-export">${ic("download")} Backup JSON</button>
               <button class="btn" id="bk-import">Restore JSON</button>
             </div>
           </div>
           <div class="card" style="border-color:var(--danger);">
-            <h3 class="card-title" style="color:var(--danger);margin-bottom:8px;">Zona Berbahaya — Hapus / Reset Data</h3>
-            <p style="font-size:12.5px;color:var(--text-muted);">Wajib memasukkan password Admin dan mengetik <strong>HAPUS</strong> untuk konfirmasi.</p>
+            <h3 class="card-title" style="color:var(--danger);margin-bottom:8px;">Reset Data</h3>
+            <p style="font-size:12.5px;color:var(--text-muted);">Masukkan password Admin dan ketik <strong>HAPUS</strong> untuk konfirmasi.</p>
             <div class="field"><label>Password Admin</label><input class="input" id="rs-pass" type="password" /></div>
-            <div class="field"><label>Ketik: HAPUS</label><input class="input" id="rs-confirm" /></div>
-            <button class="btn btn-danger" id="rs-btn">${ic("trash")} Reset Semua Data</button>
+            <div class="field"><label>Konfirmasi (HAPUS)</label><input class="input" id="rs-confirm" /></div>
+            <button class="btn btn-danger" id="rs-btn">${ic("trash")} Reset Data</button>
           </div>
         </div>`;
       $("#bk-export").onclick = async () => {
         const snap = await DB.backupAll();
         Utils.downloadBlob(new Blob([JSON.stringify(snap, null, 2)], { type: "application/json" }), `backup-arefa-${Utils.todayInput()}.json`);
-        Utils.toast("Backup JSON berhasil diunduh.", "success");
+        Utils.toast("Backup diunduh.", "success");
       };
       $("#bk-import").onclick = () => $("#file-restore-input").click();
       $("#rs-btn").onclick = async () => {
         if ($("#rs-confirm").value.trim() !== "HAPUS") return Utils.toast("Ketik tepat: HAPUS", "warn");
         try {
           await DB.resetAll($("#rs-pass").value, true);
-          Utils.toast("Seluruh data berhasil direset ke kondisi awal.", "success");
+          Utils.toast("Data berhasil direset.", "success");
           await refreshAll(false);
         } catch (e) { Utils.toast(e.message, "error"); }
       };
     }
   }
 
-  /* ===================== PRINT HELPERS (PDF / THERMAL) ===================== */
+  /* ===================== PRINT HELPERS ===================== */
   function printCatalogBrochure() {
     const pr = $("#print-root"); pr.className = "";
     pr.innerHTML = `
@@ -1787,16 +1792,16 @@
     const keluar = STATE.finance.filter((f) => f.tipe === "KELUAR" || f.tipe === "PEMBELIAN").reduce((s, f) => s + Number(f.nominal || 0), 0);
     pr.innerHTML = `
       <div style="border-bottom:2px solid #1c2738;padding-bottom:10px;margin-bottom:12px;">
-        <h2 style="margin:0;">LAPORAN KEUANGAN &amp; PENJUALAN — ${esc(STATE.settings.namaUsaha)}</h2>
+        <h2 style="margin:0;">LAPORAN KEUANGAN — ${esc(STATE.settings.namaUsaha)}</h2>
         <div>Dicetak: ${Utils.fmtDate(new Date().toISOString(), true)} • ${esc(STATE.settings.alamat)}</div>
       </div>
-      <div><strong>Total Pemasukan:</strong> ${rp(masuk)} &nbsp;|&nbsp; <strong>Total Pengeluaran &amp; Pembelian:</strong> ${rp(keluar)} &nbsp;|&nbsp; <strong>Selisih Bersih:</strong> ${rp(masuk - keluar)}</div>
-      <h3>Rekap Buku Kas</h3>
+      <div><strong>Pemasukan:</strong> ${rp(masuk)} &nbsp;|&nbsp; <strong>Pengeluaran:</strong> ${rp(keluar)} &nbsp;|&nbsp; <strong>Selisih:</strong> ${rp(masuk - keluar)}</div>
+      <h3>Buku Kas</h3>
       <table><thead><tr><th>Tanggal</th><th>Tipe</th><th>Kategori</th><th>Nominal</th><th>Keterangan</th></tr></thead><tbody>
         ${STATE.finance.map((f) => `<tr><td>${Utils.fmtDate(f.tanggal)}</td><td>${esc(f.tipe)}</td><td>${esc(f.kategori)}</td><td>${rp(f.nominal)}</td><td>${esc(f.keterangan || "")}</td></tr>`).join("")}
       </tbody></table>
-      <h3>Rekap Data Nasabah &amp; Penjualan</h3>
-      <table><thead><tr><th>Invoice</th><th>Nasabah</th><th>HP</th><th>Total</th><th>Status</th></tr></thead><tbody>
+      <h3>Penjualan</h3>
+      <table><thead><tr><th>Invoice</th><th>Pelanggan</th><th>HP</th><th>Total</th><th>Status</th></tr></thead><tbody>
         ${STATE.orders.map((o) => `<tr><td>${esc(o.invoice)}</td><td>${esc(o.customerNama)}</td><td>${esc(o.customerHp)}</td><td>${rp(o.total)}</td><td>${esc(o.statusBayar)}</td></tr>`).join("")}
       </tbody></table>
     `;
@@ -1813,7 +1818,7 @@
         <div>Nama: <strong>${esc(py.nama)}</strong> (${esc(py.jabatan)})</div>
         <div>Periode: ${esc(py.periode)} • Tipe: ${esc(py.tipe)}</div>
         <div>Keterangan: ${esc(py.keterangan || "-")}</div>
-        <div style="font-size:18px;font-weight:800;margin:14px 0;">TOTAL DITERIMA: ${rp(py.nominal)}</div>
+        <div style="font-size:18px;font-weight:800;margin:14px 0;">TOTAL: ${rp(py.nominal)}</div>
         <div>Status: <strong>${esc(py.statusBayar)}</strong></div>
       </div>`;
     window.print();
@@ -1825,7 +1830,6 @@
     STATE.cart = await IDB.getCart();
     try { STATE.user = JSON.parse(localStorage.getItem(SESSION_KEY) || "null"); } catch (_) {}
 
-    // Restore backup file input
     $("#file-restore-input").onchange = async (e) => {
       const f = e.target.files[0]; if (!f) return;
       try {
@@ -1835,19 +1839,14 @@
       } catch (err) { Utils.toast("File backup tidak valid: " + err.message, "error"); }
     };
 
-    // Tutup modal klik area luar
     $("#modal-backdrop").onclick = (e) => { if (e.target.id === "modal-backdrop") closeModal(); };
-
-    // Monitor Online/Offline
     window.addEventListener("online", () => { updateDbPill(); refreshAll(true); });
     window.addEventListener("offline", updateDbPill);
 
-    // Sync antar tab browser
     if ("BroadcastChannel" in window) {
       STATE.bgChannel = new BroadcastChannel("arefa_sync_bus");
     }
 
-    // Daftarkan Service Worker PWA & background sync tick
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("./sw.js").catch(() => {});
       navigator.serviceWorker.addEventListener("message", (ev) => {
@@ -1855,29 +1854,20 @@
       });
     }
 
-    // Polling latar belakang seamless
     const ms = Number(window.APP_CONFIG.BACKGROUND_SYNC_MS || 45000);
     STATE.pollTimer = setInterval(() => {
-      if (DB.isOnline() && document.visibilityState === "visible" && DB.getConn().mode !== "ask") {
+      if (DB.isOnline() && document.visibilityState === "visible") {
         refreshAll(false);
       }
     }, ms);
 
-    // Deteksi hash / link validasi QR (?cek=INV-...)
     const urlHash = (window.location.hash || "").replace("#", "");
     const hasCek = new URLSearchParams(window.location.search).has("cek");
     STATE.tab = hasCek ? "validasi" : (urlHash || "katalog");
 
     updateBranding();
     renderNav();
-
-    // Tampilkan Setup Awal bila mode masih "ask"
-    if (DB.getConn().mode === "ask") {
-      await refreshAll(false);
-      openSetupWizard(true);
-    } else {
-      await refreshAll(false);
-    }
+    await refreshAll(false);
   }
 
   document.addEventListener("DOMContentLoaded", init);
