@@ -203,19 +203,32 @@ window.DB = (function () {
   const COLLECTIONS = ["products", "orders", "finance", "debts", "employees", "users", "payroll", "custom_items", "receipts"];
   let _fbApp = null, _fbDb = null;
 
-  function getConn() {
+    function getConn() {
+    const c = window.APP_CONFIG || {};
+    const fallbackGasUrl = (c.GDRIVE && c.GDRIVE.GAS_URL) || "";
+    const fallbackFolderId = (c.GDRIVE && c.GDRIVE.DRIVE_FOLDER_ID) || "";
+    const fallbackFb = Object.assign({}, c.FIREBASE || {});
     try {
       const saved = JSON.parse(localStorage.getItem(CFG_KEY) || "null");
-      if (saved && saved.mode) return saved;
+      if (saved && saved.mode && saved.mode !== "ask") {
+        return {
+          mode: saved.mode,
+          gasUrl: saved.gasUrl || fallbackGasUrl,
+          folderId: saved.folderId || fallbackFolderId,
+          firebase: (saved.firebase && saved.firebase.apiKey && saved.firebase.projectId)
+            ? Object.assign({}, fallbackFb, saved.firebase)
+            : fallbackFb
+        };
+      }
     } catch (_) {}
-    const c = window.APP_CONFIG || {};
     return {
-      mode: c.DEFAULT_DB_MODE || "ask",
-      gasUrl: (c.GDRIVE && c.GDRIVE.GAS_URL) || "",
-      folderId: (c.GDRIVE && c.GDRIVE.DRIVE_FOLDER_ID) || "",
-      firebase: Object.assign({}, c.FIREBASE || {})
+      mode: (c.DEFAULT_DB_MODE && c.DEFAULT_DB_MODE !== "ask") ? c.DEFAULT_DB_MODE : "firebase",
+      gasUrl: fallbackGasUrl,
+      folderId: fallbackFolderId,
+      firebase: fallbackFb
     };
   }
+
 
   function saveConn(conn) {
     localStorage.setItem(CFG_KEY, JSON.stringify(conn));
