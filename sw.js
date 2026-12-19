@@ -7,7 +7,7 @@
  *  - Mendukung notifikasi latar belakang & background sync hooks
  * ===================================================================== */
 
-const CACHE_NAME = "arefa-mebel-shell-v2.0.0";
+const CACHE_NAME = "arefa-mebel-shell-v2.0.1";
 const APP_SHELL = [
   "./",
   "./index.html",
