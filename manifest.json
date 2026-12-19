@@ -1,7 +1,7 @@
 {
   "name": "Arefa Mebel — Kayu Galam & Furniture",
   "short_name": "Arefa Mebel",
-  "description": "Website toko mewah & aplikasi manajemen keuangan, stok, karyawan, dan kuitansi digital untuk usaha kayu galam dan furniture kayu.",
+  "description": "Katalog toko dan manajemen usaha kayu galam serta furniture.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
